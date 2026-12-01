@@ -67,6 +67,8 @@ Base: upstream tag `v2.5.1` (806de63). Upstream merges come from stable tags onl
 | `frontend/src/views/website/website/config/basic/index.vue` | `Git` tab (`name="17"`) when `website.gitMode === 'git'` | re-add the pane and import |
 | `frontend/src/api/interface/runtime.ts` | `gitMode`/`gitCloneURL` on `Runtime`, `gitAuthMode`/`gitTokenUser`/`gitToken` on `RuntimeCreate` | re-add the fields |
 | `agent/app/service/alert_helper.go`, `agent/utils/alert/alert.go`, `agent/i18n/lang/en.yaml` | the `panelUpdate` alert takes its version from `loadPanelUpdateVersion` (fork releases) and `PanelVersionAlert` shows `{{ .version }}` | re-add the call, the param and the placeholder |
+| `core/router/common.go`, `core/app/service/setting.go`, `core/app/auth/auth.go`, `core/cmd/server/docs/x-log.json` | memo protection: `&MemoLockRouter{}`, `UpdateMemo` goes through `auth.UpdatePlainMemo` (refused while protected), `rekeyMemo(old, new)` in `HandlePasswordExpired`, 4 `/core/settings/memo-lock/*` log entries | re-add the lines |
+| `frontend/src/views/home/index.vue`, `frontend/src/lang/github/index.ts` | memo card moved to `views/home/memo/index.vue` (`<MemoCard>`, carousel autoplay follows its `busy` event), `memoLock` messages merge | keep `<MemoCard>`; port upstream memo card changes into it |
 
 ## Removed upstream features
 
@@ -116,6 +118,9 @@ It also calls these package-private helpers from `upgrade.go`. A rename upstream
   `core/router/ro_memory_limit.go`, `agent/app/service/memory_limit.go`,
   `frontend/src/api/modules/memory-limit.ts`, `frontend/src/lang/github/memory-limit.ts`,
   `frontend/src/views/setting/panel/memory-limit/`
+- Dashboard memo protection: `core/app/auth/memo_lock.go` (+ test), `core/app/{dto,api/v2}/memo_lock.go`,
+  `core/router/ro_memo_lock.go`, `frontend/src/api/modules/memo-lock.ts`, `frontend/src/lang/github/memo-lock.ts`,
+  `frontend/src/views/home/memo/`
 - Fork tooling: `.github/workflows/fork-ci.yml`, `.github/workflows/release.yml`, `fork/`
 
 ## Upstream workflows

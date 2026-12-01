@@ -13,5 +13,6 @@ func commonGroups() []CommonRouter {
 		&PanelMCPRouter{},
 		&GithubRouter{},      // fork
 		&MemoryLimitRouter{}, // fork
+		&MemoLockRouter{},    // fork
 	}
 }

@@ -393,6 +393,7 @@ func HandlePasswordExpired(c *gin.Context, old, new string) error {
 		if err := settingRepo.Update("Password", newPassword); err != nil {
 			return err
 		}
+		rekeyMemo(old, new) // fork: the protected dashboard memo follows the password
 
 		expiredSetting, err := settingRepo.Get(repo.WithByKey("ExpirationDays"))
 		if err != nil {

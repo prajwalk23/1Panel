@@ -8,3 +8,11 @@ ErrForkRepoInvalid: 'The fork repository name in this build is invalid'
 ErrForkReleaseNotFound: 'No release found in the fork repository'
 ErrForkAssetMissing: 'The release has no file {{ .name }}'
 ErrForkGithubAPI: 'GitHub request failed: {{ .name }}'
+
+# fork: dashboard memo protection
+ErrMemoPassword: 'Wrong password'
+ErrMemoPasswordShort: 'The memo password needs at least 6 characters'
+ErrMemoOldPassword: 'The previous password does not open the memo'
+ErrMemoTooManyAttempts: 'Too many wrong passwords, try again in 5 minutes'
+ErrMemoProtected: 'The memo is password protected'
+ErrMemoNotProtected: 'The memo is not password protected'

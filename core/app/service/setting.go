@@ -908,5 +908,6 @@ func (u *SettingService) GetMemo() (string, error) {
 }
 
 func (u *SettingService) UpdateMemo(content string) error {
-	return settingRepo.UpdateOrCreate("DashboardMemo", content)
+	// fork: refuses plain text writes while the memo is password protected.
+	return auth.UpdatePlainMemo(content)
 }

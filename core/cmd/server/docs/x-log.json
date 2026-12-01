@@ -1774,6 +1774,30 @@
 		"beforeFunctions": [],
 		"formatEN": "update dashboard memo"
 	},
+	"/core/settings/memo-lock/disable": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "disable dashboard memo protection"
+	},
+	"/core/settings/memo-lock/enable": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "enable dashboard memo protection"
+	},
+	"/core/settings/memo-lock/reset": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "reset protected dashboard memo"
+	},
+	"/core/settings/memo-lock/save": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "update dashboard memo"
+	},
 	"/core/settings/menu/default": {
 		"bodyKeys": [],
 		"paramKeys": [],

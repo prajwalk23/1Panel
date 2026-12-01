@@ -249,7 +249,7 @@
                     height="368px"
                     indicator-position=""
                     arrow="never"
-                    :autoplay="!showMemoCarousel || !memoEditing"
+                    :autoplay="!showMemoCarousel || !memoBusy"
                 >
                     <el-carousel-item key="systemInfo">
                         <CardWithHeader :header="$t('home.systemInfo')">
@@ -405,54 +405,8 @@
                         </CardWithHeader>
                     </el-carousel-item>
                     <el-carousel-item key="memoInfo" v-if="showMemoCarousel">
-                        <CardWithHeader :header="$t('home.memo')" class="memo-card">
-                            <template #header-r>
-                                <el-tooltip v-if="!memoEditing" :content="$t('commons.button.edit')" placement="top">
-                                    <el-button
-                                        class="h-button-setting"
-                                        :disabled="!isAdminOrNodeAdmin"
-                                        @click="startMemoEdit"
-                                        link
-                                        icon="Edit"
-                                    />
-                                </el-tooltip>
-                                <el-tooltip v-if="memoEditing" :content="$t('commons.button.save')" placement="top">
-                                    <el-button
-                                        class="h-button-setting"
-                                        @click="saveMemo"
-                                        link
-                                        icon="Check"
-                                        :loading="memoSaving"
-                                    />
-                                </el-tooltip>
-                                <el-tooltip v-if="memoEditing" :content="$t('commons.button.cancel')" placement="top">
-                                    <el-button class="h-button-setting" @click="cancelMemoEdit" link icon="Close" />
-                                </el-tooltip>
-                            </template>
-                            <template #body>
-                                <el-scrollbar height="286px">
-                                    <div class="memo-container ml-5 mr-5">
-                                        <el-input
-                                            v-if="memoEditing"
-                                            v-model="memoEditContent"
-                                            type="textarea"
-                                            :rows="10"
-                                            :maxlength="500"
-                                            :placeholder="$t('home.memoPlaceholder')"
-                                            show-word-limit
-                                        />
-                                        <div v-else class="memo-content">
-                                            <MarkDownEditor v-if="memoContent" :content="memoContent" />
-                                            <div v-else class="memo-empty">
-                                                <span class="memo-placeholder">
-                                                    {{ $t('home.memoPlaceholder') }}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </el-scrollbar>
-                            </template>
-                        </CardWithHeader>
+                        <!-- fork: memo card with password protection -->
+                        <MemoCard :can-edit="isAdminOrNodeAdmin" @busy="(val) => (memoBusy = val)" />
                     </el-carousel-item>
                     <el-carousel-item key="simpleNode" v-if="showSimpleNode()">
                         <CardWithHeader :header="$t('setting.panel')">
@@ -518,7 +472,7 @@ import VCharts from '@/components/v-charts/index.vue';
 import QuickJump from '@/views/home/quick/index.vue';
 import QuickDirectories from '@/views/home/quick/directories.vue';
 import CardWithHeader from '@/components/card-with-header/index.vue';
-import MarkDownEditor from '@/components/mkdown-editor/index.vue';
+import MemoCard from '@/views/home/memo/index.vue';
 import i18n from '@/lang';
 import { Dashboard } from '@/api/interface/dashboard';
 import { dateFormatForSecond, formatUptime } from '@/utils/date';
@@ -528,14 +482,7 @@ import { copyText } from '@/utils/clipboard';
 import { useRouter } from 'vue-router';
 import { loadBaseInfo, loadCurrentInfo } from '@/api/modules/dashboard';
 import { getIOOptions, getNetworkOptions } from '@/api/modules/host';
-import {
-    getSettingBaseInfo,
-    getAgentSettingInfo,
-    listAllSimpleNodes,
-    getMemo,
-    updateMemo,
-    updateSetting,
-} from '@/api/modules/setting';
+import { getSettingBaseInfo, getAgentSettingInfo, listAllSimpleNodes, updateSetting } from '@/api/modules/setting';
 import { routerToNameWithQuery, routerToPath } from '@/utils/router';
 import {
     clearDashboardCache,
@@ -803,10 +750,7 @@ const searchInfo = reactive({
     netOption: 'all',
 });
 
-const memoContent = ref('');
-const memoEditContent = ref('');
-const memoEditing = ref(false);
-const memoSaving = ref(false);
+const memoBusy = ref(false);
 const memoCarouselSetting = ref();
 const simpleNodeCarouselSetting = ref();
 const carouselSettingReady = ref(false);
@@ -1185,15 +1129,6 @@ const handleCopy = () => {
     copyText(content);
 };
 
-const loadMemo = async () => {
-    try {
-        const res = await getMemo();
-        memoContent.value = res.data || '';
-    } catch (error) {
-        memoContent.value = '';
-    }
-};
-
 const updateDashboardCarouselSetting = async (key: string, value: 'Enable' | 'Disable') => {
     if (!carouselSettingReady.value) {
         return;
@@ -1212,28 +1147,6 @@ const updateDashboardCarouselSetting = async (key: string, value: 'Enable' | 'Di
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
     } catch (error) {
         target.value = previous;
-    }
-};
-
-const startMemoEdit = () => {
-    memoEditContent.value = memoContent.value;
-    memoEditing.value = true;
-};
-
-const cancelMemoEdit = () => {
-    memoEditing.value = false;
-    memoEditContent.value = '';
-};
-
-const saveMemo = async () => {
-    memoSaving.value = true;
-    try {
-        await updateMemo(memoEditContent.value);
-        memoContent.value = memoEditContent.value;
-        memoEditing.value = false;
-        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-    } finally {
-        memoSaving.value = false;
     }
 };
 
@@ -1351,7 +1264,6 @@ const clearTimer = () => {
 
 onMounted(() => {
     fetchData();
-    loadMemo();
 });
 
 watch(
@@ -1633,63 +1545,6 @@ onBeforeUnmount(() => {
 
 .chart-card {
     min-height: 383px;
-}
-
-.memo-container {
-    height: 270px;
-}
-
-.memo-card {
-    height: 368px;
-}
-
-.memo-content {
-    min-height: 218px;
-    border-radius: 4px;
-    overflow-wrap: anywhere;
-
-    :deep(.md-editor) {
-        background-color: transparent;
-    }
-
-    :deep(.md-editor-content .md-editor-preview) {
-        padding: 0;
-        font-size: 14px;
-        line-height: 1.6;
-        word-break: break-word;
-        white-space: pre-wrap;
-    }
-
-    :deep(.md-editor-preview p),
-    :deep(.md-editor-preview li),
-    :deep(.md-editor-preview table),
-    :deep(.md-editor-preview blockquote),
-    :deep(.md-editor-preview code) {
-        font-size: 14px;
-        line-height: 1.6;
-    }
-
-    :deep(.md-editor-preview h1),
-    :deep(.md-editor-preview h2),
-    :deep(.md-editor-preview h3),
-    :deep(.md-editor-preview h4),
-    :deep(.md-editor-preview h5),
-    :deep(.md-editor-preview h6) {
-        margin: 0.5em 0;
-        font-size: 12px;
-        line-height: 1.4;
-    }
-}
-
-.memo-empty {
-    min-height: 275px;
-    padding-top: 15px;
-}
-
-.memo-placeholder {
-    color: var(--el-text-color-placeholder);
-    display: inline-block;
-    font-size: 13px;
 }
 
 .dashboard-carousel-setting {
