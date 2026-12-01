@@ -69,8 +69,6 @@ const planTagText = computed(() => {
     switch (plan.value.mode) {
         case 'once':
             return i18n.global.t('setting.upgradePlanOnce', [plan.value.time]);
-        case 'daily':
-            return i18n.global.t('setting.upgradePlanDaily', [plan.value.time]);
         default:
             return i18n.global.t('setting.upgradePlanIgnore');
     }

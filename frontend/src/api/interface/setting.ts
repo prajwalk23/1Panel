@@ -267,11 +267,10 @@ export namespace Setting {
         latestVersion: string;
         releaseNote: string;
     }
-    // none | once | daily | ignore. time: "YYYY-MM-DD HH:mm" for once, "HH:mm" for daily (panel time zone)
+    // none | once | ignore. time: "YYYY-MM-DD HH:mm" for once (panel time zone)
     export interface UpgradePlan {
         mode: string;
         time: string;
-        lastRun?: string;
     }
 
     export interface License {

@@ -8,7 +8,7 @@ func NewUpgradePlanJob() *upgradePlan {
 	return &upgradePlan{}
 }
 
-// Run checks the stored panel update plan (once / daily) and starts the upgrade when it is due.
+// Run checks the stored panel update plan (once) and starts the upgrade when it is due.
 func (j *upgradePlan) Run() {
 	service.NewIUpgradeService().RunScheduledPlan()
 }

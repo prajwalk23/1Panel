@@ -4258,12 +4258,10 @@ const message = {
         upgradeScheduleBtn: 'Schedule update',
         upgradeIgnoreBtn: 'Ignore updates',
         upgradeIgnoreHelper: 'No more update popups until you update the panel manually.',
-        upgradeScheduleOnce: 'Once, at a set date and time',
-        upgradeScheduleDaily: 'Every day, at a set time',
+        upgradeScheduleOnce: 'Select date and time',
         upgradeScheduleHelper:
             'The panel installs the newest version at that time and restarts. This runs on the server, so no browser needs to be open. Time uses the panel time zone.',
         upgradePlanOnce: 'Update scheduled: {0}',
-        upgradePlanDaily: 'Daily update at {0}',
         upgradePlanIgnore: 'Updates ignored',
         upgradePlanRemove: 'Remove plan',
         upgradePlanSaved: 'Update plan saved',
