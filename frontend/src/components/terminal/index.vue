@@ -599,6 +599,8 @@ function sendMsg(data: string, line: string = '') {
                 type: 'cmd',
                 data: encodeBase64(data),
                 line,
+                // fork: editors and other full screen programs are not checked for panel commands
+                alt: term.value?.buffer?.active?.type === 'alternate',
             }),
         );
     }

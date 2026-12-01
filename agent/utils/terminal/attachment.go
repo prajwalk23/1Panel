@@ -76,6 +76,11 @@ func (a *attachment) Run() {
 			if err != nil {
 				global.LOG.Errorf("websock cmd string base64 decoding failed, err: %v", err)
 			}
+			if blocksPanelCLI(a.sess.Kind, msgObj, decodeBytes) { // fork
+				a.sess.writeInput([]byte{0x03}) // Ctrl-C discards the typed line
+				a.notifyAIError(i18n.GetMsgByKeyAndLang(a.sess.lang, "TerminalPanelCLIBlocked"))
+				continue
+			}
 			if isEnterInput(decodeBytes) {
 				interceptor := a.sess.ensureAIInterceptor()
 				if interceptor != nil {

@@ -1,11 +1,14 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
+	"os"
 	"os/user"
 	"path"
 	"time"
 
+	"github.com/1Panel-dev/1Panel/core/i18n"
 	"github.com/1Panel-dev/1Panel/core/server"
 	"github.com/1Panel-dev/1Panel/core/utils/common"
 	"github.com/1Panel-dev/1Panel/core/utils/ctl_conf"
@@ -19,9 +22,25 @@ func init() {
 	RootCmd.PersistentFlags().StringVarP(&language, "language", "l", "en", "Set the language")
 }
 
+// webTerminalEnv is set by the agent on shells of the web terminal.
+// fork: must match WebTerminalEnv in agent/utils/terminal/panel_cli_guard.go.
+const webTerminalEnv = "LC_PANEL_WEB_TERMINAL"
+
 var RootCmd = &cobra.Command{
 	Use: "1panel",
+	// fork: panel commands are refused in the web terminal. Starting the server is not, so a
+	// service restart can never be blocked by an inherited variable.
+	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		if cmd.HasParent() && os.Getenv(webTerminalEnv) == "1" {
+			i18n.UseI18nForCmd(language)
+			cmd.SilenceUsage = true
+			cmd.SilenceErrors = true // main prints the error
+			return errors.New(i18n.GetMsgByKeyForCmd("WebTerminalBlocked"))
+		}
+		return nil
+	},
 	RunE: func(cmd *cobra.Command, args []string) error {
+		_ = os.Unsetenv(webTerminalEnv) // fork: not for commands the server runs itself
 		server.Start()
 		return nil
 	},

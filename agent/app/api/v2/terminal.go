@@ -16,6 +16,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"github.com/1Panel-dev/1Panel/agent/app/service"
 	"github.com/1Panel-dev/1Panel/agent/global"
+	"github.com/1Panel-dev/1Panel/agent/i18n"
 	"github.com/1Panel-dev/1Panel/agent/utils/cmd"
 	"github.com/1Panel-dev/1Panel/agent/utils/ssh"
 	"github.com/1Panel-dev/1Panel/agent/utils/terminal"
@@ -140,6 +141,11 @@ func (b *BaseApi) runSSHSession(c *gin.Context, kind string, connect func() (*ss
 	identity, ok := loadTerminalIdentity(c)
 	if !ok {
 		_ = wshandleError(wsConn, errors.New("missing terminal identity"))
+		return
+	}
+
+	if terminal.IsPanelCLICommand(command) { // fork
+		_ = wshandleError(wsConn, errors.New(i18n.GetMsgByKey("TerminalPanelCLIBlocked")))
 		return
 	}
 

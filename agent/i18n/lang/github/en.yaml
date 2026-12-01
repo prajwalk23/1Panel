@@ -41,3 +41,6 @@ ErrGithubInvalidToken: 'Invalid username or access token'
 ErrGithubInvalidCommit: 'Invalid commit'
 ErrGithubCommitNotFound: 'This commit was not found in the repository, it may have been removed'
 ErrGithubFetchFailed: 'Fetching the repository failed: {{ .err }}'
+
+# fork: web terminal
+TerminalPanelCLIBlocked: '1Panel commands are blocked in the web terminal. Use an SSH client.'

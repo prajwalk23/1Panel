@@ -13,6 +13,7 @@ type WsMsg struct {
 	Type      string `json:"type"`
 	Data      string `json:"data,omitempty"`     // WsMsgCmd
 	Line      string `json:"line,omitempty"`     // WsMsgCmd
+	Alt       bool   `json:"alt,omitempty"`      // WsMsgCmd, fork: alternate screen is active
 	Level     string `json:"level,omitempty"`    // WsMsgAINotice
 	Message   string `json:"message,omitempty"`  // WsMsgAINotice
 	Cols      int    `json:"cols,omitzero"`      // WsMsgResize
