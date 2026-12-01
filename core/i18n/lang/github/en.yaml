@@ -19,3 +19,4 @@ ErrMemoNotProtected: 'The memo is not password protected'
 
 # fork: panel credentials
 ErrPasswordComplexity: 'The password cannot contain spaces. With complexity validation it needs 8-30 characters with at least two of: letters, digits, special characters'
+WebTerminalBlocked: '1Panel commands are blocked in the web terminal. Use an SSH client.'
