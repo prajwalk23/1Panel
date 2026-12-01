@@ -280,9 +280,11 @@ export default {
     clearWebhookLogsHelper: 'Delete the logs of the webhook requests of this project?',
     webhookBase: 'Webhook address',
     webhookBaseHelper:
-        'Webhook URLs are served by the panel itself: the bound domain when one is set, otherwise the address the panel is opened with, plus the panel port and /hook?access_key=...',
+        'Webhook URLs are served by the panel itself: the bound domain when one is set, otherwise the address the panel is opened with (or the system address when that one is local), followed by /hook?access_key=...',
     webhookBoundDomain: 'Bound domain in use',
-    webhookNoDomain: 'No domain is bound, the address you open the panel with is used',
+    webhookNoDomain: 'No domain is bound',
+    webhookLocalAddress:
+        'This webhook address is local, so your Git provider cannot reach it. Set a public IP address or domain as the system address in the panel settings.',
     boundRestartHelper: 'After a server restart, the webhook script runs once for every project whose webhook is on.',
     createSucceeded: 'Project created',
     linkedProjectMissing: 'No Git project was found for this item.',

@@ -6,7 +6,7 @@
 
 <script lang="ts" setup>
 // fork: Git Manager in a drawer (runtime list).
-import { ref } from 'vue';
+import { onDeactivated, ref } from 'vue';
 import GitManager from '@/views/github/components/git-manager/index.vue';
 
 const visible = ref(false);
@@ -20,6 +20,9 @@ const acceptParams = (params: { runtimeId?: number; websiteId?: number; name?: s
     resource.value = params.name || '';
     visible.value = true;
 };
+
+// A cached page keeps its drawer on screen after a quick jump to another page.
+onDeactivated(() => (visible.value = false));
 
 defineExpose({ acceptParams });
 </script>

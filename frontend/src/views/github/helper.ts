@@ -83,11 +83,47 @@ export const triggerLabel = (trigger: string): string => {
     return map[trigger] ? i18n.global.t(map[trigger]) : trigger;
 };
 
-// The webhook URL as the admin should paste it: the bound domain when one is set, otherwise the
-// address the panel is opened with (the server cannot always know the address the admin uses).
+// True when a git host on the internet cannot reach the address: localhost, a private or
+// link-local IP, a host name without a dot, or something that is not a URL at all.
+export const isLocalAddress = (address: string): boolean => {
+    let host = '';
+    try {
+        host = new URL(address).hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    } catch {
+        return true;
+    }
+    if (host.includes(':')) {
+        return host === '::' || host === '::1' || /^(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):/.test(host);
+    }
+    const ipv4 = host.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+    if (ipv4) {
+        const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+        return (
+            a === 0 ||
+            a === 10 ||
+            a === 127 ||
+            (a === 100 && b >= 64 && b <= 127) ||
+            (a === 169 && b === 254) ||
+            (a === 172 && b >= 16 && b <= 31) ||
+            (a === 192 && b === 168)
+        );
+    }
+    return !host.includes('.') || /\.(localhost|local|lan|internal|home\.arpa)$/.test(host);
+};
+
+// The server's address (bound domain, else system address) wins over the address in the browser
+// when a domain is bound, or when the browser one is local and the server one is not.
+const preferPanelAddress = (address: string, bindDomain: boolean): boolean =>
+    bindDomain || (isLocalAddress(window.location.origin) && !isLocalAddress(address));
+
+export const webhookDisplayBase = (base: string, bindDomain: boolean): string =>
+    preferPanelAddress(base, bindDomain) ? base : window.location.origin;
+
+// The webhook URL as the admin should paste it (the server cannot always know the address the
+// admin uses, so the browser address is the default).
 export const webhookDisplayURL = (info?: { url: string; path: string; bindDomain: boolean }): string => {
     if (!info || !info.path) {
         return '';
     }
-    return info.bindDomain ? info.url : window.location.origin + info.path;
+    return preferPanelAddress(info.url, info.bindDomain) ? info.url : window.location.origin + info.path;
 };

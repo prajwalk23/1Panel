@@ -34,6 +34,7 @@
                 <CopyButton :content="url" :isIcon="false" />
             </div>
             <el-alert v-else type="info" :closable="false" :title="$t('github.webhookOffInfo')" />
+            <LocalAddressAlert v-if="info?.enabled" :address="url" class="mt-2" />
             <div v-if="info?.enabled" class="mt-2 text-xs text-gray-400">{{ $t('github.webhookProviderHelper') }}</div>
         </el-card>
 
@@ -80,6 +81,7 @@ import {
     searchGithubLogs,
 } from '@/api/modules/github';
 import { webhookDisplayURL } from '@/views/github/helper';
+import LocalAddressAlert from '@/views/github/components/local-address-alert/index.vue';
 
 const props = defineProps({
     projectId: {

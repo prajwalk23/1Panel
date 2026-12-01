@@ -10,12 +10,13 @@
             <el-form ref="formRef" label-position="top" :model="form" :rules="rules" class="max-w-3xl">
                 <el-form-item :label="$t('github.webhookBase')">
                     <div class="flex items-center gap-2">
-                        <span class="break-all">{{ info?.webhookBase || '-' }}</span>
+                        <span class="break-all">{{ webhookBase || '-' }}</span>
                         <el-tag :type="info?.bindDomain ? 'success' : 'info'">
                             {{ info?.bindDomain ? $t('github.webhookBoundDomain') : $t('github.webhookNoDomain') }}
                         </el-tag>
                     </div>
                     <span class="input-help">{{ $t('github.webhookBaseHelper') }}</span>
+                    <LocalAddressAlert :address="webhookBase" class="mt-2" />
                 </el-form-item>
 
                 <el-row :gutter="20">
@@ -45,19 +46,24 @@
 
 <script lang="ts" setup>
 // fork: GitHub section settings (webhook address, deploy shell, run history).
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { ElForm } from 'element-plus';
 import i18n from '@/lang';
 import { Rules } from '@/global/form-rules';
 import { MsgSuccess } from '@/utils/message';
 import { Github } from '@/api/interface/github';
 import { loadGithubSetting, updateGithubSetting } from '@/api/modules/github';
+import { webhookDisplayBase } from '@/views/github/helper';
+import LocalAddressAlert from '@/views/github/components/local-address-alert/index.vue';
 
 type FormInstance = InstanceType<typeof ElForm>;
 
 const loading = ref(false);
 const formRef = ref<FormInstance>();
 const info = ref<Github.SettingInfo>();
+const webhookBase = computed(() =>
+    info.value ? webhookDisplayBase(info.value.webhookBase, info.value.bindDomain) : '',
+);
 const form = reactive<Github.Setting>({
     defaultShell: 'bash',
     logRetention: 50,

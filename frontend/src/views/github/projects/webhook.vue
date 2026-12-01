@@ -6,6 +6,7 @@
             </el-alert>
             <template v-else>
                 <p class="mb-2">{{ $t('github.webhookUrlHelper') }}</p>
+                <LocalAddressAlert :address="url" class="mb-3" />
                 <el-descriptions :column="1" border>
                     <el-descriptions-item :label="$t('github.payloadURL')">
                         <div class="flex items-center gap-1 break-all">
@@ -42,14 +43,14 @@
 </template>
 
 <script lang="ts" setup>
-// fork: shows the webhook URL of a project. The host is the bound domain when there is one,
-// otherwise the address the panel is opened with.
-import { computed, ref } from 'vue';
+// fork: shows the webhook URL of a project (see webhookDisplayURL for which host it uses).
+import { computed, onDeactivated, ref } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import i18n from '@/lang';
 import { Github } from '@/api/interface/github';
 import { loadGithubWebhook, refreshGithubWebhookToken, searchGithubProjects } from '@/api/modules/github';
 import { webhookDisplayURL } from '@/views/github/helper';
+import LocalAddressAlert from '@/views/github/components/local-address-alert/index.vue';
 
 const emit = defineEmits<{ (e: 'search'): void }>();
 
@@ -95,6 +96,9 @@ const onRefresh = () => {
         emit('search');
     });
 };
+
+// A cached page keeps its dialog on screen after the quick jump to the settings.
+onDeactivated(() => (visible.value = false));
 
 defineExpose({ acceptParams });
 </script>
