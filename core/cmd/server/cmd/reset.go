@@ -73,7 +73,10 @@ var resetMFACmd = &cobra.Command{
 			return err
 		}
 
-		return setSettingByKey(db, "MFAStatus", constant.StatusDisable)
+		if err := setSettingByKey(db, "MFAStatus", constant.StatusDisable); err != nil {
+			return err
+		}
+		return setSettingByKey(db, "MFASecret", "") // fork: enabling again creates a new secret
 	},
 }
 var resetSSLCmd = &cobra.Command{

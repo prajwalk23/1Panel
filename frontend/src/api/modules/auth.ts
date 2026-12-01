@@ -1,7 +1,7 @@
 import { Login } from '@/api/interface/auth';
 import http from '@/api';
 import { deepCopy } from '@/utils/misc';
-import { Base64 } from 'js-base64';
+import { encryptPassword } from '@/utils/auth';
 
 export const loginApi = (params: Login.ReqLoginForm) => {
     return http.post<Login.ResLogin>(`/core/auth/login`, params);
@@ -64,11 +64,12 @@ export const getUserInfo = () => {
 };
 export const updateUserInfo = (params: Login.AuthInfoUpdate) => {
     let request = deepCopy(params) as Login.AuthInfoUpdate;
+    // fork: encrypted like the login password
     if (request.oldPassword) {
-        request.oldPassword = Base64.encode(request.oldPassword);
+        request.oldPassword = encryptPassword(request.oldPassword);
     }
     if (request.password) {
-        request.password = Base64.encode(request.password);
+        request.password = encryptPassword(request.password);
     }
     return http.post<any>('/core/auth/current/update', request);
 };
@@ -105,5 +106,9 @@ export const passkeyDelete = (id: string) => {
 };
 
 export const handleExpired = (param: Login.PasswordUpdate) => {
-    return http.post(`/core/auth/expired/reset`, param);
+    // fork: encrypted like the login password
+    return http.post(`/core/auth/expired/reset`, {
+        oldPassword: encryptPassword(param.oldPassword),
+        newPassword: encryptPassword(param.newPassword),
+    });
 };

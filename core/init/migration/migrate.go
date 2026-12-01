@@ -78,5 +78,7 @@ func coreMigrations() []*gormigrate.Migration {
 		migrations.AddGithubMenu,     // fork: keep last
 		migrations.StripVMAndAIMenus, // fork: keep last
 		migrations.AddDnsRecordMenu,  // fork: keep last
+		migrations.HashPanelPassword, // fork: keep last
+		migrations.EncryptMFASecret,  // fork: keep last
 	}
 }

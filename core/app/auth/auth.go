@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"crypto/hmac"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -18,6 +17,7 @@ import (
 	"github.com/1Panel-dev/1Panel/core/utils/common"
 	"github.com/1Panel-dev/1Panel/core/utils/encrypt"
 	"github.com/1Panel-dev/1Panel/core/utils/mfa"
+	"github.com/1Panel-dev/1Panel/core/utils/passwd"
 	"github.com/gin-gonic/gin"
 )
 
@@ -35,7 +35,8 @@ func Login(c *gin.Context, info dto.Login, entrance string) (*dto.UserLoginInfo,
 	if err != nil {
 		return nil, "", err
 	}
-	if err = CheckPassword(priKey.Value, info.Password, passwordSetting.Value); err != nil {
+	plainPassword, needsUpgrade, err := checkLoginPassword(priKey.Value, info.Password, passwordSetting.Value)
+	if err != nil {
 		return nil, "ErrAuth", err
 	}
 	entranceSetting, err := settingRepo.Get(repo.WithByKey("SecurityEntrance"))
@@ -44,6 +45,9 @@ func Login(c *gin.Context, info dto.Login, entrance string) (*dto.UserLoginInfo,
 	}
 	if len(entranceSetting.Value) != 0 && entranceSetting.Value != entrance {
 		return nil, "ErrEntrance", buserr.New("ErrEntrance")
+	}
+	if needsUpgrade {
+		upgradePasswordHash(plainPassword, passwordSetting.Value) // fork
 	}
 	mfaSetting, err := settingRepo.Get(repo.WithByKey("MFAStatus"))
 	if err != nil {
@@ -140,7 +144,7 @@ func VerifyMFALogin(c *gin.Context, sessionID, code, entrance string) (string, s
 	if session.Entrance != entrance {
 		return "", "", buserr.New("ErrEntrance")
 	}
-	mfaSecret, err := settingRepo.GetValueByKey("MFASecret")
+	mfaSecret, err := loadMFASecret() // fork: stored encrypted
 	if err != nil {
 		return "", "", err
 	}
@@ -204,18 +208,24 @@ func CheckEntrance(entrance string) error {
 }
 
 func CheckPassword(priKey, password, passwordFromDB string) error {
+	_, _, err := checkLoginPassword(priKey, password, passwordFromDB)
+	return err
+}
+
+// checkLoginPassword also returns the password and whether its stored value needs an upgrade.
+func checkLoginPassword(priKey, password, passwordFromDB string) (string, bool, error) {
 	loginPassword, err := DecryptLoginPassword(priKey, password)
 	if err != nil {
-		return err
+		return "", false, err
 	}
-	existPassword, err := encrypt.StringDecrypt(passwordFromDB)
+	needsUpgrade, err := verifyStoredPassword(loginPassword, passwordFromDB)
+	if errors.Is(err, errPasswordMismatch) {
+		return "", false, buserr.New("ErrAuth")
+	}
 	if err != nil {
-		return err
+		return "", false, err
 	}
-	if !hmac.Equal([]byte(loginPassword), []byte(existPassword)) {
-		return buserr.New("ErrAuth")
-	}
-	return nil
+	return loginPassword, needsUpgrade, nil
 }
 
 func DecryptLoginPassword(priKey, password string) (string, error) {
@@ -252,17 +262,22 @@ func MFABind(req dto.MfaCredential) error {
 	if err := settingRepo.Update("MFAInterval", strconv.Itoa(req.Interval)); err != nil {
 		return err
 	}
-	if err := settingRepo.Update("MFAStatus", constant.StatusEnable); err != nil {
+	// fork: store the secret before enabling, so a failure cannot lock the login.
+	if err := storeMFASecret(req.Secret); err != nil {
 		return err
 	}
-	if err := settingRepo.Update("MFASecret", req.Secret); err != nil {
+	if err := settingRepo.Update("MFAStatus", constant.StatusEnable); err != nil {
 		return err
 	}
 	return nil
 }
 
 func MFAClose() error {
-	return repo.NewISettingRepo().Update("MFAStatus", constant.StatusDisable)
+	settingRepo := repo.NewISettingRepo()
+	if err := settingRepo.Update("MFAStatus", constant.StatusDisable); err != nil {
+		return err
+	}
+	return settingRepo.Update("MFASecret", "") // fork: an unused secret is not kept
 }
 
 func GetCurrentUserInfo() (*dto.CurrentUserInfo, error) {
@@ -318,15 +333,15 @@ func UpdateCurrentUserInfo(c *gin.Context, req dto.CurrentUserUpdate) error {
 		if len(req.OldPassword) == 0 {
 			return buserr.New("ErrInitialPassword")
 		}
-		oldPassword, err := base64.StdEncoding.DecodeString(req.OldPassword)
+		oldPassword, err := DecodeClientPassword(req.OldPassword, decodeBase64Password)
 		if err != nil {
 			return err
 		}
-		newPassword, err := base64.StdEncoding.DecodeString(req.Password)
+		newPassword, err := DecodeClientPassword(req.Password, decodeBase64Password)
 		if err != nil {
 			return err
 		}
-		if err := HandlePasswordExpired(c, string(oldPassword), string(newPassword)); err != nil {
+		if err := HandlePasswordExpired(c, oldPassword, newPassword); err != nil {
 			return err
 		}
 	}
@@ -381,31 +396,38 @@ func HandlePasswordExpired(c *gin.Context, old, new string) error {
 	if err != nil {
 		return err
 	}
-	passwordFromDB, err := encrypt.StringDecrypt(setting.Value)
+	if err := checkNewPassword(new); err != nil {
+		return err
+	}
+	if _, err := verifyStoredPassword(old, setting.Value); err != nil {
+		if errors.Is(err, errPasswordMismatch) {
+			return buserr.New("ErrInitialPassword")
+		}
+		return err
+	}
+	newPassword, err := passwd.Hash(new)
 	if err != nil {
 		return err
 	}
-	if passwordFromDB == old {
-		newPassword, err := encrypt.StringEncrypt(new)
-		if err != nil {
-			return err
-		}
-		if err := settingRepo.Update("Password", newPassword); err != nil {
-			return err
-		}
-		rekeyMemo(old, new) // fork: the protected dashboard memo follows the password
-
-		expiredSetting, err := settingRepo.Get(repo.WithByKey("ExpirationDays"))
-		if err != nil {
-			return err
-		}
-		timeout, _ := strconv.Atoi(expiredSetting.Value)
-		if err := settingRepo.Update("ExpirationTime", buildPasswordExpirationTime(timeout)); err != nil {
-			return err
-		}
-		return nil
+	if err := settingRepo.Update("Password", newPassword); err != nil {
+		return err
 	}
-	return buserr.New("ErrInitialPassword")
+	rekeyMemo(old, new) // fork: the protected dashboard memo follows the password
+
+	expiredSetting, err := settingRepo.Get(repo.WithByKey("ExpirationDays"))
+	if err != nil {
+		return err
+	}
+	timeout, _ := strconv.Atoi(expiredSetting.Value)
+	if err := settingRepo.Update("ExpirationTime", buildPasswordExpirationTime(timeout)); err != nil {
+		return err
+	}
+	return nil
+}
+
+func decodeBase64Password(value string) (string, error) {
+	decoded, err := base64.StdEncoding.DecodeString(value)
+	return string(decoded), err
 }
 
 func buildPasswordExpirationTime(expirationDays int) string {

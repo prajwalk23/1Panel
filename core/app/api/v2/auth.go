@@ -519,7 +519,18 @@ func (b *BaseApi) ResetPassword(c *gin.Context) {
 		return
 	}
 
-	if err := xpack.AuthProvider.HandlePasswordExpired(c, req.OldPassword, req.NewPassword); err != nil {
+	// fork: the web interface sends both passwords encrypted
+	oldPassword, err := appauth.DecodeClientPassword(req.OldPassword, appauth.PlainPassword)
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	newPassword, err := appauth.DecodeClientPassword(req.NewPassword, appauth.PlainPassword)
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	if err := xpack.AuthProvider.HandlePasswordExpired(c, oldPassword, newPassword); err != nil {
 		helper.InternalServer(c, err)
 		return
 	}

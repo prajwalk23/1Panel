@@ -16,3 +16,6 @@ ErrMemoOldPassword: 'The previous password does not open the memo'
 ErrMemoTooManyAttempts: 'Too many wrong passwords, try again in 5 minutes'
 ErrMemoProtected: 'The memo is password protected'
 ErrMemoNotProtected: 'The memo is not password protected'
+
+# fork: panel credentials
+ErrPasswordComplexity: 'The password cannot contain spaces. With complexity validation it needs 8-30 characters with at least two of: letters, digits, special characters'

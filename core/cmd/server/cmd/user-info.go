@@ -8,6 +8,7 @@ import (
 	"github.com/1Panel-dev/1Panel/core/global"
 	"github.com/1Panel-dev/1Panel/core/i18n"
 	"github.com/1Panel-dev/1Panel/core/utils/encrypt"
+	"github.com/1Panel-dev/1Panel/core/utils/passwd"
 	"github.com/spf13/cobra"
 	"gorm.io/gorm"
 )
@@ -56,7 +57,10 @@ var userinfoCmd = &cobra.Command{
 				pass = getSettingByKey(db, "Password")
 			}
 		}
-		if showInitialPassword {
+		// fork: a hashed password cannot be shown.
+		if passwd.IsHash(pass) {
+			pass = "********"
+		} else if showInitialPassword {
 			if len(encryptSetting) == 16 {
 				global.CONF.Base.EncryptKey = encryptSetting
 				pass, _ = encrypt.StringDecrypt(pass)

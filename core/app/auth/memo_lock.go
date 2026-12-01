@@ -7,7 +7,6 @@ package auth
 import (
 	"crypto/aes"
 	"crypto/cipher"
-	"crypto/hmac"
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
@@ -19,7 +18,6 @@ import (
 	"github.com/1Panel-dev/1Panel/core/buserr"
 	"github.com/1Panel-dev/1Panel/core/global"
 	initauth "github.com/1Panel-dev/1Panel/core/init/auth"
-	"github.com/1Panel-dev/1Panel/core/utils/encrypt"
 	"golang.org/x/crypto/scrypt"
 	"gorm.io/gorm"
 )
@@ -158,13 +156,16 @@ func verifyPanelPassword(clientIP, password string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	current, err := encrypt.StringDecrypt(stored)
+	needsUpgrade, err := verifyStoredPassword(plain, stored)
+	if errors.Is(err, errPasswordMismatch) {
+		memoAttempts.RecordFailure(clientIP)
+		return "", buserr.New("ErrMemoPassword")
+	}
 	if err != nil {
 		return "", err
 	}
-	if !hmac.Equal([]byte(plain), []byte(current)) {
-		memoAttempts.RecordFailure(clientIP)
-		return "", buserr.New("ErrMemoPassword")
+	if needsUpgrade {
+		upgradePasswordHash(plain, stored)
 	}
 	memoAttempts.Clear(clientIP)
 	return plain, nil

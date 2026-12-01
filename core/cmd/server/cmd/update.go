@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/1Panel-dev/1Panel/core/cmd/server/conf"
 	"github.com/1Panel-dev/1Panel/core/constant"
@@ -17,6 +16,7 @@ import (
 	"github.com/1Panel-dev/1Panel/core/utils/cmd"
 	"github.com/1Panel-dev/1Panel/core/utils/common"
 	"github.com/1Panel-dev/1Panel/core/utils/encrypt"
+	"github.com/1Panel-dev/1Panel/core/utils/passwd"
 	"github.com/1Panel-dev/1Panel/core/utils/req_helper/proxy_local"
 	upgradeUtil "github.com/1Panel-dev/1Panel/core/utils/upgrade"
 	"github.com/spf13/cobra"
@@ -272,7 +272,7 @@ func password() {
 		return
 	}
 	complexSetting := getSettingByKey(db, "ComplexityVerification")
-	if complexSetting == constant.StatusEnable && !isValidPassword(newPassword) {
+	if complexSetting == constant.StatusEnable && !passwd.MeetsComplexity(newPassword) {
 		fmt.Println("\n" + i18n.GetMsgByKeyForCmd("UpdatePasswordFormat"))
 		return
 	}
@@ -292,12 +292,22 @@ func password() {
 	}
 
 	p := ""
-	encryptSetting := getSettingByKey(db, "EncryptKey")
-	if len(encryptSetting) == 16 {
-		global.CONF.Base.EncryptKey = encryptSetting
-		p, _ = encrypt.StringEncrypt(newPassword)
+	if isEnterprise() {
+		// fork: the enterprise users table keeps its own format.
+		encryptSetting := getSettingByKey(db, "EncryptKey")
+		if len(encryptSetting) == 16 {
+			global.CONF.Base.EncryptKey = encryptSetting
+			p, _ = encrypt.StringEncrypt(newPassword)
+		} else {
+			p = newPassword
+		}
 	} else {
-		p = newPassword
+		hashed, err := passwd.Hash(newPassword) // fork: stored as a hash
+		if err != nil {
+			fmt.Println("\n", i18n.GetMsgWithMapForCmd("UpdatePasswordErr", map[string]interface{}{"err": err.Error()}))
+			return
+		}
+		p = hashed
 	}
 	if isEnterprise() {
 		enterpriseDB, err := loadDBConn("enterprise.db")
@@ -370,45 +380,6 @@ func port() {
 	if err != nil {
 		fmt.Println(std)
 	}
-}
-
-func isValidPassword(password string) bool {
-	numCount := 0
-	alphaCount := 0
-	specialCount := 0
-
-	for _, char := range password {
-		switch {
-		case unicode.IsDigit(char):
-			numCount++
-		case unicode.IsLetter(char):
-			alphaCount++
-		case isSpecialChar(char):
-			specialCount++
-		}
-	}
-
-	if len(password) < 8 || len(password) > 30 {
-		return false
-	}
-	if (numCount == 0 && alphaCount == 0) || (alphaCount == 0 && specialCount == 0) || (numCount == 0 && specialCount == 0) {
-		return false
-	}
-	return true
-}
-
-func isSpecialChar(char rune) bool {
-	specialChars := "!@#$%*_,.?"
-	return unicode.IsPunct(char) && contains(specialChars, char)
-}
-
-func contains(specialChars string, char rune) bool {
-	for _, c := range specialChars {
-		if c == char {
-			return true
-		}
-	}
-	return false
 }
 
 func loadUpdateHelper() {
