@@ -631,6 +631,7 @@ const allTaskOptions = [
     { value: 'cpu', label: 'xpack.alert.cpu', show: true },
     { value: 'memory', label: 'xpack.alert.memory', show: true },
     { value: 'memorySustained', label: 'xpack.alert.memorySustained', show: true },
+    { value: 'appAutoUpdate', label: 'xpack.alert.appAutoUpdate', show: true }, // fork
     { value: 'disk', label: 'xpack.alert.disk', show: true },
     { value: 'load', label: 'xpack.alert.load', show: true },
     { value: 'cronJob', label: 'xpack.alert.cronjob', show: true },
@@ -759,6 +760,7 @@ const changeType = () => {
         load: 5,
         memory: 5,
         memorySustained: 60,
+        appAutoUpdate: 0,
         clams: 0,
         app: 0,
         website: 0,
@@ -787,6 +789,7 @@ const changeType = () => {
         load: 80,
         memory: 80,
         memorySustained: 80,
+        appAutoUpdate: 0,
         clams: 0,
         app: 0,
         website: 0,
@@ -814,6 +817,7 @@ const changeType = () => {
         load: 'all',
         memory: 'all',
         memorySustained: 'all',
+        appAutoUpdate: '0', // the agent looks this alert up by entry 0
         clams: '',
         app: '',
         website: '',
@@ -916,6 +920,7 @@ const formatTitle = (row: Alert.AlertInfo) => {
         cpu: () => t('xpack.alert.cpuTitle'),
         memory: () => t('xpack.alert.memoryTitle'),
         memorySustained: () => t('xpack.alert.memorySustainedTitle'),
+        appAutoUpdate: () => t('xpack.alert.appAutoUpdateTitle'), // fork
         load: () => t('xpack.alert.loadTitle'),
         disk: () => {
             return row.project === 'all' ? t('xpack.alert.allDiskTitle') : t('xpack.alert.diskTitle', [row.project]);

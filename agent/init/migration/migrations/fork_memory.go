@@ -34,35 +34,47 @@ var DisableGPUMonitor = &gormigrate.Migration{
 var AddMemorySustainedAlertType = &gormigrate.Migration{
 	ID: "20261124-fork-add-memory-sustained-alert-type",
 	Migrate: func(tx *gorm.DB) error {
-		var cfgRow model.AlertConfig
-		if err := tx.Where("type = ?", constant.CommonConfig).First(&cfgRow).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return nil
-			}
-			return err
-		}
-		var cfg dto.AlertCommonConfig
-		if err := json.Unmarshal([]byte(cfgRow.Config), &cfg); err != nil {
+		return addAlertSendTimeType(tx, "memorySustained")
+	},
+}
+
+// fork: same for the app auto update result alert, which may be sent at any hour.
+var AddAppAutoUpdateAlertType = &gormigrate.Migration{
+	ID: "20261203-fork-add-app-auto-update-alert-type",
+	Migrate: func(tx *gorm.DB) error {
+		return addAlertSendTimeType(tx, "appAutoUpdate")
+	},
+}
+
+// addAlertSendTimeType registers an alert type in the all-day send time range.
+func addAlertSendTimeType(tx *gorm.DB, alertType string) error {
+	var cfgRow model.AlertConfig
+	if err := tx.Where("type = ?", constant.CommonConfig).First(&cfgRow).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil
 		}
-		const alertType = "memorySustained"
-		for _, t := range cfg.AlertSendTimeRange.NoticeAlert.Type {
-			if t == alertType {
-				return nil
-			}
+		return err
+	}
+	var cfg dto.AlertCommonConfig
+	if err := json.Unmarshal([]byte(cfgRow.Config), &cfg); err != nil {
+		return nil
+	}
+	for _, t := range cfg.AlertSendTimeRange.NoticeAlert.Type {
+		if t == alertType {
+			return nil
 		}
-		for _, t := range cfg.AlertSendTimeRange.ResourceAlert.Type {
-			if t == alertType {
-				return nil
-			}
+	}
+	for _, t := range cfg.AlertSendTimeRange.ResourceAlert.Type {
+		if t == alertType {
+			return nil
 		}
-		cfg.AlertSendTimeRange.ResourceAlert.Type = append(cfg.AlertSendTimeRange.ResourceAlert.Type, alertType)
-		data, err := json.Marshal(cfg)
-		if err != nil {
-			return err
-		}
-		return tx.Model(&model.AlertConfig{}).Where("id = ?", cfgRow.ID).Update("config", string(data)).Error
-	},
+	}
+	cfg.AlertSendTimeRange.ResourceAlert.Type = append(cfg.AlertSendTimeRange.ResourceAlert.Type, alertType)
+	data, err := json.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	return tx.Model(&model.AlertConfig{}).Where("id = ?", cfgRow.ID).Update("config", string(data)).Error
 }
 
 // fork: the two housekeeping jobs shown in the Cron Jobs tab. Their Config marker makes

@@ -363,6 +363,49 @@ export namespace App {
         id: number;
     }
 
+    export interface AutoUpgradeApp {
+        installID: number;
+        name: string;
+        appKey: string;
+        appName: string;
+        version: string;
+        status: string;
+        risky: boolean;
+        selected: boolean;
+    }
+
+    export interface AutoUpgradeResult {
+        installID: number;
+        name: string;
+        from: string;
+        to: string;
+        status: string;
+        reason: string;
+        message: string;
+    }
+
+    export interface AutoUpgradeRun {
+        startedAt: number;
+        finishedAt: number;
+        results: AutoUpgradeResult[];
+    }
+
+    export interface AutoUpgradeInfo {
+        enable: boolean;
+        time: string;
+        policy: string;
+        running: boolean;
+        apps: AutoUpgradeApp[];
+        lastRun?: AutoUpgradeRun;
+    }
+
+    export interface AutoUpgradeUpdate {
+        enable: boolean;
+        time: string;
+        policy: string;
+        installIDs: number[];
+    }
+
     export interface AppStoreSync {
         taskID: string;
     }

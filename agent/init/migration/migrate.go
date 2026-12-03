@@ -159,6 +159,7 @@ func migrateAlertDB(db *gorm.DB) error {
 		migrations.AddAlertAuditUser,
 		migrations.AddAlertTaskDeliveryLogID,
 		migrations.AddMemorySustainedAlertType, // fork: keep last
+		migrations.AddAppAutoUpdateAlertType,   // fork: keep last
 	})
 	return m.Migrate()
 }

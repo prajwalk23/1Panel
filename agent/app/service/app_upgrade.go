@@ -87,18 +87,34 @@ type appUpgradeContext struct {
 	backupFile       string
 	snapshot         appUpgradeSnapshot
 	createdPaths     []string
+
+	// fork: set for unattended upgrades, which verify more and give up earlier.
+	auto bool
+}
+
+// fork: appUpgradeOutcome is the final state of an upgrade task.
+type appUpgradeOutcome struct {
+	Err            error
+	RollbackFailed bool
 }
 
 func upgradeInstall(req request.AppInstallUpgrade) error {
+	_, err := startAppUpgrade(req, false)
+	return err
+}
+
+// startAppUpgrade starts the upgrade task. The returned channel receives the outcome once the
+// task, any rollback and the final install status are all done.
+func startAppUpgrade(req request.AppInstallUpgrade, auto bool) (<-chan appUpgradeOutcome, error) {
 	install, err := appInstallRepo.GetFirst(repo.WithByID(req.InstallID))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if install.Status == constant.StatusUpgrading && install.App.Key != "ollama" && install.App.Key != "vllm" {
-		return buserr.New("TaskIsExecuting")
+		return nil, buserr.New("TaskIsExecuting")
 	}
 	if _, loaded := appUpgradeLocks.LoadOrStore(install.ID, struct{}{}); loaded {
-		return buserr.New("TaskIsExecuting")
+		return nil, buserr.New("TaskIsExecuting")
 	}
 	releaseLock := true
 	defer func() {
@@ -107,14 +123,14 @@ func upgradeInstall(req request.AppInstallUpgrade) error {
 		}
 	}()
 	if err = task.CheckScopeTaskIsExecuting(task.TaskScopeApp, install.ID); err != nil {
-		return err
+		return nil, err
 	}
 
 	feishuLockPath := ""
 	if install.App.Key == constant.AppOpenclaw {
 		feishuLockPath = path.Join(install.GetPath(), "data/conf/openclaw.json")
 		if _, busy := feishuSwitches.LoadOrStore(feishuLockPath, true); busy {
-			return buserr.New("TaskIsExecuting")
+			return nil, buserr.New("TaskIsExecuting")
 		}
 		defer func() {
 			if releaseLock {
@@ -125,29 +141,29 @@ func upgradeInstall(req request.AppInstallUpgrade) error {
 
 	detail, err := appDetailRepo.GetFirst(repo.WithByID(req.DetailID))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !isAIGatewayUpgradeVersionAllowed(install.App.Key, install.Version, detail.Version) {
-		return buserr.New("ErrAIGatewayDatabaseTypeMismatch")
+		return nil, buserr.New("ErrAIGatewayDatabaseTypeMismatch")
 	}
 	if isHermesApp(install.App.Key) &&
 		(!isNewerAppVersion(install.App.Key, detail.Version, install.Version) ||
 			(isCrossAppVersion(install.App.Key, install.Version, detail.Version) && !install.App.CrossVersionUpdate)) {
-		return buserr.New("ErrHermesUpgradeVersion")
+		return nil, buserr.New("ErrHermesUpgradeVersion")
 	}
 	if err = checkVllmVersionAccess(install.App.Key, detail.Version); err != nil {
-		return err
+		return nil, err
 	}
 	if install.App.Key == vllmAppKeyForUpgrade && !isVllmUpgradeCandidate(install.Version, detail.Version, loadVllmImageFromEnv(install.Env)) {
-		return errors.New("vLLM upgrade version is not supported")
+		return nil, errors.New("vLLM upgrade version is not supported")
 	}
 	if install.Version == detail.Version {
-		return errors.New("two version is same")
+		return nil, errors.New("two version is same")
 	}
 
 	upgradeTask, err := task.NewTaskWithOps(install.Name, task.TaskUpgrade, task.TaskScopeApp, req.TaskID, install.ID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	ctx := &appUpgradeContext{
 		feishuLockPath:   feishuLockPath,
@@ -157,6 +173,7 @@ func upgradeInstall(req request.AppInstallUpgrade) error {
 		detail:           detail,
 		phase:            appUpgradePreparing,
 		oldDockerCompose: install.DockerCompose,
+		auto:             auto,
 	}
 	upgradeTask.AddSubTaskWithOps(i18n.GetMsgByKey("UpgradePrepare"), ctx.prepare, nil, 0, 0)
 	upgradeTask.AddSubTaskWithOps(
@@ -173,22 +190,28 @@ func upgradeInstall(req request.AppInstallUpgrade) error {
 	upgradingInstall.Status = constant.StatusUpgrading
 	upgradingInstall.Message = ""
 	if err = appInstallRepo.Save(context.Background(), &upgradingInstall); err != nil {
-		return err
+		return nil, err
 	}
 
 	releaseLock = false
+	done := make(chan appUpgradeOutcome, 1)
 	go func() {
+		outcome := appUpgradeOutcome{}
+		// Deferred first so that it runs last, after cleanup and the lock release.
+		defer func() { done <- outcome }()
 		defer appUpgradeLocks.Delete(install.ID)
 		defer ctx.cleanup()
 		taskErr := upgradeTask.Execute()
 		if taskErr == nil {
 			return
 		}
+		outcome.RollbackFailed = ctx.rollbackErr != nil
 		if ctx.rollbackErr != nil {
 			taskErr = fmt.Errorf("%w; %s: %v", taskErr, i18n.GetMsgByKey("UpgradeRollbackFailed"), ctx.rollbackErr)
 			upgradeTask.Task.ErrorMsg = taskErr.Error()
 			_ = taskRepo.Update(context.Background(), upgradeTask.Task)
 		}
+		outcome.Err = taskErr
 		if !ctx.stopAttempted || ctx.rollbackErr == nil {
 			restored := ctx.original
 			_ = appInstallRepo.Save(context.Background(), &restored)
@@ -199,7 +222,7 @@ func upgradeInstall(req request.AppInstallUpgrade) error {
 		failed.Message = taskErr.Error()
 		_ = appInstallRepo.Save(context.Background(), &failed)
 	}()
-	return nil
+	return done, nil
 }
 
 func (u *appUpgradeContext) prepare(t *task.Task) error {
@@ -305,6 +328,10 @@ func (u *appUpgradeContext) prepare(t *task.Task) error {
 	}
 	if u.req.DockerCompose == "" && u.candidate.App.Key != vllmAppKeyForUpgrade {
 		merged, mergeErr := preserveComposeCustomizations(u.original, u.candidate.DockerCompose)
+		if mergeErr != nil && u.auto {
+			// Nothing is stopped yet. Losing user settings needs a person to decide.
+			return fmt.Errorf("keep customized docker-compose.yml settings: %w", mergeErr)
+		}
 		if mergeErr != nil {
 			t.Logf("WARNING: keep customized docker-compose.yml settings failed: %v", mergeErr)
 		} else {
@@ -528,6 +555,11 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 	}
 	if err = u.verifyFeishuUpgrade(t); err != nil {
 		return err
+	}
+	if u.auto && !useGB10Lifecycle {
+		if err = waitUpgradeStable(t, u.candidate, u.envContent); err != nil {
+			return err
+		}
 	}
 	u.candidate.Status = constant.StatusRunning
 	u.candidate.Message = ""

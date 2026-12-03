@@ -216,6 +216,22 @@
 		"beforeFunctions": [],
 		"formatEN": "Install app [name]"
 	},
+	"/apps/installed/autoupgrade": {
+		"bodyKeys": [
+			"enable",
+			"time",
+			"policy"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Update app auto update, enable [enable] time [time] policy [policy]"
+	},
+	"/apps/installed/autoupgrade/run": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Run app auto update now"
+	},
 	"/apps/installed/config/update": {
 		"bodyKeys": [
 			"installID",

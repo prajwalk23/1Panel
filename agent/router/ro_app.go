@@ -46,5 +46,10 @@ func (a *AppRouter) InitRouter(Router *gin.RouterGroup) {
 		appRouter.POST("/installed/ignore", baseApi.IgnoreAppUpgrade)
 		appRouter.GET("/ignored/detail", baseApi.ListAppIgnored)
 		appRouter.POST("/ignored/cancel", baseApi.CancelIgnoreAppUpgrade)
+
+		// fork: unattended app upgrades
+		appRouter.GET("/installed/autoupgrade", baseApi.GetAppAutoUpgrade)
+		appRouter.POST("/installed/autoupgrade", baseApi.UpdateAppAutoUpgrade)
+		appRouter.POST("/installed/autoupgrade/run", baseApi.RunAppAutoUpgrade)
 	}
 }

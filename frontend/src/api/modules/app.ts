@@ -121,6 +121,21 @@ export const cancelAppIgnore = (req: App.CancelAppIgnore) => {
     return http.post(`apps/ignored/cancel`, req);
 };
 
+export const getAppAutoUpgrade = (node?: string) => {
+    const params = node ? `?operateNode=${encodeURIComponent(node)}` : '';
+    return http.get<App.AutoUpgradeInfo>(`apps/installed/autoupgrade${params}`);
+};
+
+export const updateAppAutoUpgrade = (req: App.AutoUpgradeUpdate, node?: string) => {
+    const params = node ? `?operateNode=${encodeURIComponent(node)}` : '';
+    return http.post(`apps/installed/autoupgrade${params}`, req);
+};
+
+export const runAppAutoUpgrade = (node?: string) => {
+    const params = node ? `?operateNode=${encodeURIComponent(node)}` : '';
+    return http.post(`apps/installed/autoupgrade/run${params}`);
+};
+
 export const updateInstallConfig = (req: App.AppConfigUpdate) => {
     return http.post(`apps/installed/config/update`, req);
 };

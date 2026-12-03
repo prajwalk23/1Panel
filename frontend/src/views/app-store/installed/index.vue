@@ -25,6 +25,9 @@
             <el-button @click="openIgnore" type="primary" plain v-if="mode === 'upgrade'">
                 {{ $t('app.showIgnore') }}
             </el-button>
+            <el-button @click="openAutoUpgrade" type="primary" plain v-if="mode === 'upgrade'">
+                {{ $t('app.autoUpgrade') }}
+            </el-button>
             <template v-if="mode === 'upgrade' && upgradableList.length > 0">
                 <el-checkbox
                     class="ml-3"
@@ -159,6 +162,7 @@
     <AppParams ref="appParamRef" @close="search" />
     <AppUpgrade ref="upgradeRef" @close="search" />
     <AppIgnore ref="ignoreRef" @close="search" />
+    <AutoUpgrade ref="autoUpgradeRef" />
     <ComposeLogs ref="composeLogRef" />
     <TerminalDialog ref="dialogTerminalRef" />
     <TaskLog ref="taskLogRef" @close="search" />
@@ -176,6 +180,7 @@ import AppDelete from './delete/index.vue';
 import AppParams from './detail/index.vue';
 import AppUpgrade from './upgrade/index.vue';
 import AppIgnore from './ignore/index.vue';
+import AutoUpgrade from './auto-upgrade/index.vue';
 import TaskLog from '@/components/log/task/index.vue';
 import Detail from '@/views/app-store/detail/index.vue';
 import Tags from '@/views/app-store/components/tag.vue';
@@ -236,6 +241,7 @@ const deleteRef = ref();
 const appParamRef = ref();
 const upgradeRef = ref();
 const ignoreRef = ref();
+const autoUpgradeRef = ref();
 const composeLogRef = ref();
 const dialogTerminalRef = ref();
 const taskLogRef = ref();
@@ -328,6 +334,10 @@ const favoriteInstall = (row: App.AppInstalled) => {
 
 const openIgnore = () => {
     ignoreRef.value.acceptParams();
+};
+
+const openAutoUpgrade = () => {
+    autoUpgradeRef.value.acceptParams(currentNode.value);
 };
 
 const isUpgradable = (row: any) =>

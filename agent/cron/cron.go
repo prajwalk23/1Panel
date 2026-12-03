@@ -118,6 +118,8 @@ func Run() {
 	}
 	// fork: restore scheduled virus scans
 	service.StartClamJobs()
+	// fork: restore the daily app auto update
+	service.StartAppAutoUpgradeJob()
 	global.Cron.Start()
 }
 

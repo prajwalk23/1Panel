@@ -135,6 +135,7 @@ const resourceTypes = [
     'cpu',
     'memory',
     'memorySustained',
+    'appAutoUpdate',
     'load',
     'disk',
     'nodeException',
@@ -238,6 +239,7 @@ const formatMessage = (row: Alert.AlertDetail) => {
         cpu: () => t('xpack.alert.cpuTitle'),
         memory: () => t('xpack.alert.memoryTitle'),
         memorySustained: () => t('xpack.alert.memorySustainedTitle'),
+        appAutoUpdate: () => t('xpack.alert.appAutoUpdateTitle'), // fork
         load: () => t('xpack.alert.loadTitle'),
         disk: () => {
             return row.project === 'all' ? t('xpack.alert.allDiskTitle') : t('xpack.alert.diskTitle', [row.project]);

@@ -656,6 +656,7 @@ ResourceAlert: "Panel {{ .node }}{{ .ip }}: average {{ .name }} usage in {{ .tim
 MemorySustainedAlert: "Panel {{ .node }}{{ .ip }}: {{ .name }} usage has stayed above the threshold for {{ .time }} minutes (now {{ .used }}). Log in to view details."
 PanelVersionAlert: "Panel {{ .node }}{{ .ip }}: new panel version {{ .version }} is available. Log in to view details."
 PanelPwdExpirationAlert: "Panel {{ .node }}{{ .ip }}: panel password expires in {{ .day }} days. Log in to view details."
+AppAutoUpdateAlert: "Panel {{ .node }}{{ .ip }}: app auto update finished. {{ .summary }}"
 CommonAlert: "Panel {{ .node }}{{ .ip }}: {{ .msg }}. Log in to view details."
 NodeExceptionAlert: "Panel {{ .node }}{{ .ip }}: {{ .num }} nodes are abnormal. Log in to view details."
 LicenseExceptionAlert: "Panel {{ .node }}{{ .ip }}: {{ .num }} licenses are abnormal. Log in to view details."

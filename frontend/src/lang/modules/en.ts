@@ -4523,6 +4523,42 @@ const message = {
         installWarn:
             'The external access is not checked, and it will make the application unable to access through external network. Continue?',
         showIgnore: 'View ignored applications',
+        autoUpgrade: 'Auto update',
+        autoUpgradeEnable: 'Update the selected applications automatically',
+        autoUpgradeTime: 'Daily run time',
+        autoUpgradeTimeHelper:
+            'One time for all selected applications. They are updated one after another. A new version is applied only after it has been released for 1 day.',
+        autoUpgradePolicy: 'Versions to apply',
+        autoUpgradePolicyPatch: 'Patch only (1.2.3 to 1.2.4)',
+        autoUpgradePolicyMinor: 'Same major version (1.2.3 to 1.4.0)',
+        autoUpgradePolicyLatest: 'Latest version',
+        autoUpgradePolicyHelper:
+            'Versions that cannot be compared are left for a manual update, unless Latest version is chosen.',
+        autoUpgradeRiskWarning:
+            'Databases, core services and major version updates may need manual steps or break compatibility. A backup is taken before every update, and the previous version is restored if the new containers do not stay running.',
+        autoUpgradeRisky: 'High risk',
+        autoUpgradeAlertHelper: 'To be notified about the results, add an "Application Auto Update" alert in',
+        autoUpgradeRunNow: 'Run now',
+        autoUpgradeRunHelper:
+            'Save these settings and update the {0} selected application(s) now? Applications restart while they are updated.',
+        autoUpgradeRunning: 'Update in progress',
+        autoUpgradeLastRun: 'Last run',
+        autoUpgradeNothing: 'Everything was up to date',
+        autoUpgradeStatus_success: 'Updated',
+        autoUpgradeStatus_failed: 'Failed',
+        autoUpgradeStatus_waiting: 'Waiting',
+        autoUpgradeStatus_manual: 'Manual update needed',
+        autoUpgradeStatus_skipped: 'Skipped',
+        autoUpgradeReason_notRunning: 'The application is not running',
+        autoUpgradeReason_ignored: 'Updates of this application are ignored',
+        autoUpgradeReason_busy: 'Another task of this application was running',
+        autoUpgradeReason_error: 'The update could not be checked',
+        autoUpgradeReason_tooNew: 'Released less than 1 day ago',
+        autoUpgradeReason_policy: 'Outside the versions allowed to be applied automatically',
+        autoUpgradeReason_feishu: 'The legacy Feishu configuration must be confirmed by hand',
+        autoUpgradeReason_kept: 'The previous version was kept. The application was removed from auto update.',
+        autoUpgradeReason_rollbackFailed:
+            'Restoring the previous version failed, check the application. It was removed from auto update.',
         upgradeSelected: 'Upgrade selected',
         batchUpgradeHelper:
             'Upgrade {0} selected application(s) to the latest version using the default upgrade settings. Continue?',
@@ -4668,7 +4704,8 @@ const message = {
         dnsRecordProxied: 'Proxied',
         dnsRecordRemark: 'Remark',
         dnsRecordCreate: 'Add record',
-        dnsRecordNoAccount: 'No supported DNS provider found. Add a Cloudflare, AliYun, AWS Route53 or TencentCloud provider first.',
+        dnsRecordNoAccount:
+            'No supported DNS provider found. Add a Cloudflare, AliYun, AWS Route53 or TencentCloud provider first.',
         dnsRecordHostHelper: 'Use @ for the root domain',
         dnsRecordUseIP: 'Use IP',
         dnsRecordUseIPMismatch: 'System address "{0}" is not a valid IP for this record type.',
@@ -5548,8 +5585,7 @@ const message = {
         gitBranch: 'Branch',
         gitKey: 'Deploy key',
         gitKeyShared: 'Use the shared key',
-        gitKeyHelper:
-            'SSH clones need a deploy key. The shared key of the GitHub settings is used by default.',
+        gitKeyHelper: 'SSH clones need a deploy key. The shared key of the GitHub settings is used by default.',
         gitUpdateStrategy: 'Update strategy',
         gitFFOnly: 'Fast-forward only',
         gitReset: 'Reset and overwrite',
@@ -7865,6 +7901,9 @@ const message = {
             avgRule: 'Average {1} usage exceeds {2}% within {0} minutes, triggers alert, sends {3} times per day',
             memorySustained: 'Server Memory Sustained Alert',
             memorySustainedTitle: 'Sustained High Memory Usage Alert',
+            appAutoUpdate: 'Application Auto Update',
+            appAutoUpdateTitle: 'Application Auto Update Result',
+            appAutoUpdateRule: 'Reports updated and failed applications, sends up to {0} times per day',
             memorySustainedUseExceed: 'Memory usage threshold',
             memorySustainedUseExceedHelper:
                 'Alert when memory usage stays at or above this value for the whole duration. Any dip below it restarts the timer.',
