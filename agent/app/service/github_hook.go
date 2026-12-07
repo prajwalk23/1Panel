@@ -84,22 +84,24 @@ func HandleGithubHook(req GithubHookRequest) GithubHookResult {
 	push, parseErr := githubutil.ParsePush(req.Body)
 	if fromGithub {
 		if parseErr != nil {
-			return githubHookResult(400, "invalid payload", "")
+			return skip(400, "invalid payload", "", "GithubHookInvalidPayload")
 		}
 		switch result := githubutil.Match(project.Repo, project.Branch, event, push); result {
 		case githubutil.MatchDeploy:
 		case githubutil.MatchWrongRepo:
-			return githubHookResult(400, "repository does not match project", "")
+			return skip(400, "repository does not match project", "", "GithubHookWrongRepo", githubTrim(push.Repo.FullName, 100), project.Repo)
+		case githubutil.MatchIgnoreBranch:
+			return skip(202, "ignored", result.String(), "GithubHookWrongBranch", githubTrim(push.Ref, 100), "refs/heads/"+project.Branch)
 		default:
-			return githubHookResult(202, "ignored", result.String())
+			return skip(202, "ignored", result.String(), "GithubHookIgnoredOther", result.String())
 		}
 	} else if parseErr == nil {
 		// Other git hosts (GitLab, Gitee, Gitea): a push of another branch is ignored.
 		if push.Ref != "" && push.Ref != "refs/heads/"+project.Branch {
-			return githubHookResult(202, "ignored", githubutil.MatchIgnoreBranch.String())
+			return skip(202, "ignored", githubutil.MatchIgnoreBranch.String(), "GithubHookWrongBranch", githubTrim(push.Ref, 100), "refs/heads/"+project.Branch)
 		}
 		if push.Deleted {
-			return githubHookResult(202, "ignored", githubutil.MatchIgnoreDeleted.String())
+			return skip(202, "ignored", githubutil.MatchIgnoreDeleted.String(), "GithubHookIgnoredOther", githubutil.MatchIgnoreDeleted.String())
 		}
 	}
 
