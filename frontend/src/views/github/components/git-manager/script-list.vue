@@ -53,6 +53,7 @@
             v-model="formVisible"
             :title="form.id ? $t('github.editScript') : $t('github.addScript')"
             size="large"
+            class="dialog-scroll"
         >
             <el-form ref="formRef" label-position="top" :model="form" :rules="rules">
                 <el-row :gutter="20">

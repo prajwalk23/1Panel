@@ -288,6 +288,19 @@ html {
 }
 
 // Allow long object names in dialog titles and explanatory text to wrap.
+// fork: a tall popup scrolls its own body, header and footer stay visible
+.el-dialog.dialog-scroll:not(.is-fullscreen) {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 48px);
+    margin: 24px auto;
+
+    .el-dialog__body {
+        min-height: 0;
+        overflow-y: auto;
+    }
+}
+
 .el-dialog__header,
 .el-dialog__body,
 .el-message-box__title,
