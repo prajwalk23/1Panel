@@ -93,7 +93,7 @@
                         </template>
                     </el-table-column>
                     <fu-table-operations
-                        width="260px"
+                        width="300px"
                         :buttons="buttons"
                         :ellipsis="3"
                         :label="$t('commons.table.operate')"
@@ -106,7 +106,7 @@
         <OpDialog ref="opRef" @search="search" @submit="onSubmitDelete()" />
         <CreateDialog ref="createRef" @search="search" />
         <EditDrawer ref="editRef" @search="search" />
-        <WebhookDialog ref="webhookRef" @search="search" />
+        <GitManagerDrawer ref="gitRef" @close="search" />
         <DeployDialog ref="deployRef" @search="search" />
     </div>
 </template>
@@ -128,7 +128,7 @@ import {
 } from '@/api/modules/github';
 import CreateDialog from '@/views/github/projects/create.vue';
 import EditDrawer from '@/views/github/projects/edit.vue';
-import WebhookDialog from '@/views/github/projects/webhook.vue';
+import GitManagerDrawer from '@/views/github/components/git-manager/drawer.vue';
 import DeployDialog from '@/views/github/projects/deploy.vue';
 import { formatTime, shortCommit, statusLabel, statusType } from '@/views/github/helper';
 import { useRouter } from 'vue-router';
@@ -146,7 +146,7 @@ const paginationConfig = reactive({
 const opRef = ref();
 const createRef = ref();
 const editRef = ref();
-const webhookRef = ref();
+const gitRef = ref();
 const deployRef = ref();
 const deleteID = ref(0);
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -250,9 +250,8 @@ const buttons = [
         click: onDeploy,
     },
     {
-        label: i18n.global.t('github.webhook'),
-        disabled: (row: Github.ProjectInfo) => !row.webhookEnabled,
-        click: (row: Github.ProjectInfo) => webhookRef.value.acceptParams(row.id),
+        label: i18n.global.t('github.gitManager'),
+        click: (row: Github.ProjectInfo) => gitRef.value.acceptParams({ projectId: row.id, name: row.name }),
     },
     {
         label: i18n.global.t('github.viewLog'),

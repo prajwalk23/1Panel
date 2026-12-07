@@ -19,7 +19,8 @@
 </template>
 
 <script lang="ts" setup>
-// fork: the Git Manager of a website or a runtime that takes its code from a repository.
+// fork: the Git Manager of a website or a runtime that takes its code from a repository, or of any
+// project of the GitHub section when its id is given.
 // Edit side of the Git source: repository settings, deploy history with rollback, scripts, webhook.
 import { onMounted, ref } from 'vue';
 import { Github } from '@/api/interface/github';
@@ -38,18 +39,31 @@ const props = defineProps({
         type: Number,
         default: 0,
     },
+    projectId: {
+        type: Number,
+        default: 0,
+    },
+    projectName: {
+        type: String,
+        default: '',
+    },
 });
 
 const loading = ref(false);
 const failed = ref(false);
 const tab = ref('repository');
-const project = ref<Github.ProjectInfo>();
+const project = ref<Pick<Github.ProjectInfo, 'id' | 'name'>>();
 
 const load = async () => {
     loading.value = true;
     failed.value = false;
     project.value = undefined;
     tab.value = 'repository';
+    if (props.projectId) {
+        project.value = { id: props.projectId, name: props.projectName };
+        loading.value = false;
+        return;
+    }
     try {
         const res = await loadLinkedGithubProject({
             websiteID: props.websiteId || undefined,
