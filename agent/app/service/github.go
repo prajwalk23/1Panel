@@ -82,6 +82,7 @@ func NewIGithubService() IGithubService {
 // ---------- projects ----------
 
 func (g *GithubService) SearchProjects(req dto.GithubProjectSearch) (int64, []dto.GithubProjectInfo, error) {
+	githubBackfillLinked()
 	opts := []repo.DBOption{repo.WithByLikeName(req.Info), repo.WithOrderDesc("created_at")}
 	if req.Standalone {
 		opts = append(opts, githubRepo.WithStandalone())

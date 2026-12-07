@@ -91,6 +91,10 @@ export default {
     deployStarted: 'Deploy started',
     cancelRun: 'Cancel run',
     cancelHelper: 'Stop the running deploy of {0}?',
+    fromRuntime: 'Runtime',
+    fromWebsite: 'Website',
+    linkedDeleteHelper:
+        'This project belongs to a runtime or website. Remove it from there, or turn the Git source off in its Git Manager.',
     deleteHelper:
         'Delete project {0}? Its deploy logs and its own SSH key are removed. Files in the project folder are kept.',
 

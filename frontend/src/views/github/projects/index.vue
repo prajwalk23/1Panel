@@ -26,7 +26,15 @@
                     <el-table-column :label="$t('github.name')" prop="name" min-width="140" show-overflow-tooltip>
                         <template #default="{ row }">
                             <div class="flex flex-col">
-                                <span>{{ row.name }}</span>
+                                <span>
+                                    {{ row.name }}
+                                    <el-tag v-if="row.runtimeID" size="small" class="ml-1">
+                                        {{ $t('github.fromRuntime') }}
+                                    </el-tag>
+                                    <el-tag v-else-if="row.websiteID" size="small" class="ml-1">
+                                        {{ $t('github.fromWebsite') }}
+                                    </el-tag>
+                                </span>
                                 <el-link
                                     type="info"
                                     :underline="false"
@@ -108,7 +116,7 @@
 import { onMounted, onUnmounted, reactive, ref } from 'vue';
 import i18n from '@/lang';
 import { ElMessageBox } from 'element-plus';
-import { MsgSuccess } from '@/utils/message';
+import { MsgSuccess, MsgWarning } from '@/utils/message';
 import { routerToFileWithPath } from '@/utils/router';
 import { Github } from '@/api/interface/github';
 import {
@@ -148,7 +156,6 @@ const search = async () => {
     try {
         const res = await searchGithubProjects({
             info: searchName.value,
-            standalone: true,
             page: paginationConfig.currentPage,
             pageSize: paginationConfig.pageSize,
         });
@@ -170,7 +177,6 @@ const refreshQuietly = async () => {
     }
     const res = await searchGithubProjects({
         info: searchName.value,
-        standalone: true,
         page: paginationConfig.currentPage,
         pageSize: paginationConfig.pageSize,
     });
@@ -210,6 +216,10 @@ const onCancel = (row: Github.ProjectInfo) => {
 };
 
 const onDelete = (row: Github.ProjectInfo) => {
+    if (row.runtimeID || row.websiteID) {
+        MsgWarning(i18n.global.t('github.linkedDeleteHelper'));
+        return;
+    }
     deleteID.value = row.id;
     opRef.value.acceptParams({
         title: i18n.global.t('commons.button.delete'),

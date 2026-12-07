@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
@@ -277,5 +278,46 @@ func githubLegacyProject(req dto.GithubLinkedSearch) (model.GithubProject, error
 		Branch:    runtime.GitBranch,
 		KeyID:     runtime.GitKeyID,
 		Commit:    githubHeadCommit(runtime.CodeDir),
+	})
+}
+
+var githubBackfillOnce sync.Once
+
+// githubBackfillLinked creates the project of every runtime and PHP website that already takes its
+// code from a repository, so the GitHub project list shows them without opening the Git Manager
+// first. It runs once per process; later runtimes and sites are linked when they are created.
+func githubBackfillLinked() {
+	githubBackfillOnce.Do(func() {
+		defer func() {
+			if r := recover(); r != nil {
+				global.LOG.Errorf("[github] backfill panic: %v", r)
+			}
+		}()
+		runtimes, _ := runtimeRepo.List()
+		for _, runtime := range runtimes {
+			item := runtime
+			if !runtimeGitEnabled(&item) {
+				continue
+			}
+			if existing, _ := githubRepo.GetProject(githubRepo.WithByRuntimeID(item.ID)); existing.ID != 0 {
+				continue
+			}
+			if _, err := githubLegacyProject(dto.GithubLinkedSearch{RuntimeID: item.ID}); err != nil {
+				global.LOG.Errorf("[github] backfill runtime %s failed: %v", item.Name, err)
+			}
+		}
+		websites, _ := websiteRepo.List()
+		for _, website := range websites {
+			item := website
+			if !websiteGitEnabled(&item) {
+				continue
+			}
+			if existing, _ := githubRepo.GetProject(githubRepo.WithByWebsiteID(item.ID)); existing.ID != 0 {
+				continue
+			}
+			if _, err := githubLegacyProject(dto.GithubLinkedSearch{WebsiteID: item.ID}); err != nil {
+				global.LOG.Errorf("[github] backfill website %s failed: %v", item.Alias, err)
+			}
+		}
 	})
 }

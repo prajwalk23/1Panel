@@ -56,24 +56,29 @@ func HandleGithubHook(req GithubHookRequest) GithubHookResult {
 	if !githubLimiter.Allow(project.ID) {
 		return githubHookResult(429, "rate limited", "")
 	}
-	if project.DomainMode == dto.GithubDomainNone {
-		return githubHookResult(403, "webhook is turned off for this project", "")
-	}
-	if !project.Enabled {
-		return githubHookResult(403, "project disabled", "")
-	}
-
 	delivery := req.Delivery
 	if !githubDeliveryPattern.MatchString(delivery) {
 		delivery = ""
 	}
 	event := strings.TrimSpace(req.Event)
+	// Every delivery that carries a valid access key is recorded, so the Webhook tab can show
+	// why a push did not deploy.
+	skip := func(code int, message, reason, logKey string, args ...string) GithubHookResult {
+		githubRecordHookSkip(project, delivery, "", "", logKey, args...)
+		return githubHookResult(code, message, reason)
+	}
+	if project.DomainMode == dto.GithubDomainNone {
+		return skip(403, "webhook is turned off for this project", "", "GithubHookOff")
+	}
+	if !project.Enabled {
+		return skip(403, "project disabled", "", "GithubHookDisabled")
+	}
 	if event == githubutil.EventPing {
-		return githubHookResult(200, "pong", "")
+		return skip(200, "pong", "", "GithubHookPing")
 	}
 	fromGithub := event != ""
 	if fromGithub && event != githubutil.EventPush {
-		return githubHookResult(202, "ignored", "event "+githubTrim(event, 64))
+		return skip(202, "ignored", "event "+githubTrim(event, 64), "GithubHookIgnoredEvent", githubTrim(event, 64))
 	}
 
 	push, parseErr := githubutil.ParsePush(req.Body)
@@ -137,6 +142,32 @@ func HandleGithubHook(req GithubHookRequest) GithubHookResult {
 	}
 	global.LOG.Infof("[github] delivery %s for project %d from %s: %s", delivery, project.ID, req.ClientIP, state)
 	return githubHookResult(202, state, "")
+}
+
+// githubRecordHookSkip stores a delivery that did not start a deploy as a skipped record. The
+// message says why. Old records are pruned like those of any other deploy.
+func githubRecordHookSkip(project model.GithubProject, delivery, ref, commit, msgKey string, args ...string) {
+	message := i18n.GetMsgByKey(msgKey)
+	if len(args) > 0 {
+		maps := map[string]interface{}{"a": args[0]}
+		if len(args) > 1 {
+			maps["b"] = args[1]
+		}
+		message = i18n.GetMsgWithMap(msgKey, maps)
+	}
+	now := time.Now()
+	_ = githubRepo.CreateLog(&model.GithubDeployLog{
+		ProjectID:  project.ID,
+		Trigger:    dto.GithubTriggerWebhook,
+		DeliveryID: delivery,
+		Ref:        ref,
+		Commit:     commit,
+		Status:     dto.GithubStatusSkipped,
+		Message:    githubTrim(message, githubMessageMaxSize),
+		StartedAt:  now,
+		FinishedAt: now,
+	})
+	githubPruneLogs(project.ID, loadGithubSetting().LogRetention)
 }
 
 // InitGithub is run once from business.Init().
