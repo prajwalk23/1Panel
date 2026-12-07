@@ -67,6 +67,9 @@ export const listGithubSystemUsers = () => {
 export const searchGithubLogs = (params: Github.LogSearch) => {
     return http.post<ResPage<Github.LogInfo>>(`/github/logs/search`, params);
 };
+export const loadGithubWebhookOutput = (projectID: number) => {
+    return http.post<string>(`/github/logs/output`, { projectID: projectID });
+};
 export const cleanGithubLogs = (projectID: number, trigger = '') => {
     return http.post(`/github/logs/clean`, { projectID: projectID, trigger: trigger });
 };

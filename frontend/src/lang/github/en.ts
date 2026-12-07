@@ -37,6 +37,10 @@ export default {
     scriptRunAsHelper:
         'The system user the script runs as. For a user other than root, the project folder is handed to that user before the script runs.',
     rootUser: 'root',
+    skipUnchanged: 'Skip if already up to date',
+    skipUnchangedTag: 'Skips if up to date',
+    skipUnchangedHelper:
+        'When a webhook or pull finds no new commit since the last successful deploy, the script does not run. Rollback, Run script and the run after a server restart always execute.',
     defaultScript: 'Default',
     linkedScript: 'Webhook',
     deleteScriptHelper: 'Delete script {0}?',
@@ -109,7 +113,7 @@ export default {
     regenerateSecret: 'Regenerate secret',
     regenerateSecretHelper: 'The old secret stops working. Update the secret on GitHub afterwards.',
     events: 'Events',
-    eventsValue: 'Just the push event',
+    eventsValue: 'Your choice on GitHub. Every event sent runs a deploy (usually just the push event)',
     deployKeySteps:
         'Add this public key on GitHub: repository Settings, Deploy keys, Add deploy key. Read access is enough.',
     publicKey: 'Public key',
@@ -274,11 +278,11 @@ export default {
     webhookUrlCard: 'Webhook URL',
     webhookUrlHelper: 'Add this URL to your Git provider. Requests are verified before the selected script runs.',
     webhookProviderHelper:
-        'Content type: application/json. Event: just the push event. A self-signed panel certificate needs SSL verification turned off on the provider.',
+        'Content type: application/json. Every event the provider sends runs a deploy, so pick the events there (usually just push). A self-signed panel certificate needs SSL verification turned off on the provider.',
     refreshToken: 'Refresh token',
     refreshTokenHelper: 'The old URL stops working at once. Update the URL in your Git provider afterwards.',
     recentRequests: 'Recent webhook requests',
-    recentRequestsHelper: 'Latest request and deployment output.',
+    recentRequestsHelper: 'Output of the webhook requests, newest at the bottom. Kept until you clear it.',
     noWebhookRequests: 'No webhook requests yet.',
     clear: 'Clear',
     clearWebhookLogsHelper: 'Delete the logs of the webhook requests of this project?',

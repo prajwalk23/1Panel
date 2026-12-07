@@ -66,6 +66,12 @@
                 <el-input v-model="form.content" type="textarea" :rows="12" class="font-mono" />
                 <span class="input-help">{{ $t('github.deployCommandHelper') }}</span>
             </el-form-item>
+            <el-form-item :label="$t('github.skipUnchanged')" prop="skipUnchanged">
+                <div class="w-full">
+                    <el-switch v-model="form.skipUnchanged" />
+                </div>
+                <span class="input-help">{{ $t('github.skipUnchangedHelper') }}</span>
+            </el-form-item>
         </el-form>
         <template #footer>
             <el-button @click="formVisible = false">{{ $t('commons.button.cancel') }}</el-button>
@@ -105,7 +111,14 @@ const scripts = ref<Github.ScriptInfo[]>([]);
 const users = ref<string[]>([]);
 const formRef = ref<FormInstance>();
 
-const emptyForm = (): Github.ScriptOperate => ({ id: 0, projectID: 0, name: '', content: '', runAsUser: '' });
+const emptyForm = (): Github.ScriptOperate => ({
+    id: 0,
+    projectID: 0,
+    name: '',
+    content: '',
+    runAsUser: '',
+    skipUnchanged: false,
+});
 const form = reactive<Github.ScriptOperate>(emptyForm());
 const rules = reactive({
     name: [Rules.requiredInput],
@@ -138,7 +151,13 @@ const acceptParams = (id: number, name: string) => {
 const onOpenForm = async (row?: Github.ScriptInfo) => {
     Object.assign(form, emptyForm(), { projectID: projectID.value });
     if (row) {
-        Object.assign(form, { id: row.id, name: row.name, content: row.content, runAsUser: row.runAsUser || 'root' });
+        Object.assign(form, {
+            id: row.id,
+            name: row.name,
+            content: row.content,
+            runAsUser: row.runAsUser || 'root',
+            skipUnchanged: row.skipUnchanged,
+        });
     } else {
         // The backend fills in the folder and container of the project.
         const res = await loadGithubDefaultScript(projectID.value).catch(() => undefined);

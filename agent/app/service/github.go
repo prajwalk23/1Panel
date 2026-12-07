@@ -62,6 +62,7 @@ type IGithubService interface {
 
 	SearchLogs(req dto.GithubLogSearch) (int64, []dto.GithubLogInfo, error)
 	CleanLogs(req dto.GithubLogClean) error
+	WebhookOutput(req dto.GithubLogOutput) (string, error)
 
 	SearchKeys(req dto.GithubKeySearch) (int64, []dto.GithubKeyInfo, error)
 	CreateKey(req dto.GithubKeyCreate) (*dto.GithubKeyInfo, error)

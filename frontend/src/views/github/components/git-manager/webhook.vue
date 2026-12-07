@@ -45,40 +45,34 @@
                     <div class="mb-2 text-xs text-gray-400">{{ $t('github.recentRequestsHelper') }}</div>
                 </div>
                 <div class="flex gap-2">
-                    <el-button type="primary" size="small" @click="loadLast">{{ $t('github.refresh') }}</el-button>
+                    <el-button type="primary" size="small" @click="loadOutput().then(scrollToLatest)">
+                        {{ $t('github.refresh') }}
+                    </el-button>
                     <el-button size="small" v-permission v-node-admin @click="onClear">
                         {{ $t('github.clear') }}
                     </el-button>
                 </div>
             </div>
-            <LogFile
-                v-if="last?.taskID"
-                :key="last.taskID"
-                :config="{ type: 'task', colorMode: 'task', taskID: last.taskID, tail: false }"
-                :heightDiff="520"
-            />
-            <div v-else class="text-sm text-gray-400">
-                {{ last?.message || $t('github.noWebhookRequests') }}
-            </div>
+            <pre v-if="output" ref="outputRef" class="webhook-output">{{ output }}</pre>
+            <div v-else class="text-sm text-gray-400">{{ $t('github.noWebhookRequests') }}</div>
         </el-card>
     </div>
 </template>
 
 <script lang="ts" setup>
-// fork: Webhook tab: the script the webhook runs, its URL and the latest request.
-import { computed, onMounted, ref } from 'vue';
+// fork: Webhook tab: the script the webhook runs, its URL and the output of its requests.
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import i18n from '@/lang';
 import { MsgSuccess } from '@/utils/message';
 import { Github } from '@/api/interface/github';
-import LogFile from '@/components/log/file/index.vue';
 import {
     cleanGithubLogs,
     configureGithubWebhook,
     listGithubScripts,
     loadGithubWebhook,
+    loadGithubWebhookOutput,
     refreshGithubWebhookToken,
-    searchGithubLogs,
 } from '@/api/modules/github';
 import { webhookDisplayURL } from '@/views/github/helper';
 import LocalAddressAlert from '@/views/github/components/local-address-alert/index.vue';
@@ -96,7 +90,9 @@ const saving = ref(false);
 const info = ref<Github.WebhookInfo>();
 const scripts = ref<Github.ScriptInfo[]>([]);
 const selected = ref<number | undefined>(0);
-const last = ref<Github.LogInfo>();
+const output = ref('');
+const outputRef = ref<HTMLElement>();
+let timer: ReturnType<typeof setInterval> | undefined;
 
 const url = computed(() => webhookDisplayURL(info.value));
 
@@ -122,9 +118,21 @@ const load = async () => {
     }
 };
 
-const loadLast = async () => {
-    const res = await searchGithubLogs({ projectID: props.projectId, trigger: 'webhook', page: 1, pageSize: 1 });
-    last.value = (res.data.items || [])[0];
+const scrollToLatest = async () => {
+    await nextTick();
+    if (outputRef.value) {
+        outputRef.value.scrollTop = outputRef.value.scrollHeight;
+    }
+};
+
+// Scrolls only when something new arrived, so older output can still be read.
+const loadOutput = async () => {
+    const res = await loadGithubWebhookOutput(props.projectId);
+    const text = res.data || '';
+    if (text !== output.value) {
+        output.value = text;
+        await scrollToLatest();
+    }
 };
 
 const onSelect = async (value: number) => {
@@ -160,13 +168,37 @@ const onClear = () => {
     }).then(async () => {
         await cleanGithubLogs(props.projectId, 'webhook');
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        last.value = undefined;
-        await loadLast();
+        output.value = '';
+        await loadOutput();
     });
 };
 
 onMounted(() => {
     load().catch(() => {});
-    loadLast().catch(() => {});
+    loadOutput().catch(() => {});
+    timer = setInterval(() => {
+        loadOutput().catch(() => {});
+    }, 3000);
+});
+
+onUnmounted(() => {
+    if (timer) {
+        clearInterval(timer);
+    }
 });
 </script>
+
+<style lang="scss" scoped>
+.webhook-output {
+    max-height: calc(100vh - 560px);
+    min-height: 200px;
+    overflow: auto;
+    margin: 0;
+    padding: 10px;
+    border-radius: 4px;
+    background: var(--el-fill-color-darker);
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+</style>

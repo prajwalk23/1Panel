@@ -284,6 +284,27 @@ func (b *BaseApi) SearchGithubLogs(c *gin.Context) {
 }
 
 // @Tags GitHub
+// @Summary Load the output of the webhook requests of a project
+// @Accept json
+// @Param request body dto.GithubLogOutput true "request"
+// @Success 200 {string} output
+// @Security ApiKeyAuth
+// @Security Timestamp
+// @Router /github/logs/output [post]
+func (b *BaseApi) LoadGithubWebhookOutput(c *gin.Context) {
+	var req dto.GithubLogOutput
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	data, err := githubService.WebhookOutput(req)
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, data)
+}
+
+// @Tags GitHub
 // @Summary Clean finished deploy logs
 // @Accept json
 // @Param request body dto.GithubLogClean true "request"

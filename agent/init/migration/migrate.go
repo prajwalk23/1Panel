@@ -120,13 +120,14 @@ func agentDBMigrations() []*gormigrate.Migration {
 		migrations.UpdateModelServicesQuickJumpRouter,
 		migrations.AddAgentAccountVerificationResult,
 		migrations.AddGPUGroup,
-		migrations.AddGithubTables,        // fork
-		migrations.AddGithubScripts,       // fork: keep last
-		migrations.AddRuntimeGithubFields, // fork: keep last
-		migrations.AddWebsiteGithubFields, // fork: keep last
-		migrations.AddGithubManager,       // fork: keep last
-		migrations.DisableGPUMonitor,      // fork: keep last
-		migrations.AddForkCleanCronjobs,   // fork: keep last
+		migrations.AddGithubTables,         // fork
+		migrations.AddGithubScripts,        // fork: keep last
+		migrations.AddRuntimeGithubFields,  // fork: keep last
+		migrations.AddWebsiteGithubFields,  // fork: keep last
+		migrations.AddGithubManager,        // fork: keep last
+		migrations.AddGithubScriptSkip,     // fork: keep last
+		migrations.DisableGPUMonitor,       // fork: keep last
+		migrations.AddForkCleanCronjobs,    // fork: keep last
 		migrations.AddWebsiteErrorPagesOff, // fork: keep last
 		migrations.RemoveAIQuickJumps,      // fork: keep last
 	}

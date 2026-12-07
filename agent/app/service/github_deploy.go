@@ -5,10 +5,12 @@ package service
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/user"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -200,8 +202,17 @@ func runGithubDeploy(ctx context.Context, projectID uint, req githubDeployReq) {
 		finish(dto.GithubStatusFailed, scriptErr.Error(), "")
 		return
 	}
+	// Only pulls that follow the branch can be skipped. A rollback, a chosen script and the run
+	// after a server restart were asked for and always execute.
+	canSkip := script.SkipUnchanged && !req.ScriptOnly && req.TargetCommit == "" && req.ScriptID == 0
+	upToDate := false
 	if githubScriptHasCommands(script.Content) {
 		deployTask.AddSubTaskWithAliasAndOps("GithubStepDeploy", func(t *task.Task) error {
+			if canSkip && headCommit != "" && headCommit == githubDeployedCommit(project.ID) {
+				upToDate = true
+				t.Log(i18n.GetMsgByKey("GithubUpToDate"))
+				return nil
+			}
 			return githubRunScript(ctx, t, project, script, setting, req, env, headCommit, timeout)
 		}, nil, 0, timeout+time.Minute)
 	}
@@ -222,6 +233,8 @@ func runGithubDeploy(ctx context.Context, projectID uint, req githubDeployReq) {
 		finish(dto.GithubStatusCanceled, i18n.GetMsgByKey("GithubCanceled"), headCommit)
 	case runErr != nil:
 		finish(dto.GithubStatusFailed, runErr.Error(), headCommit)
+	case upToDate:
+		finish(dto.GithubStatusSkipped, i18n.GetMsgByKey("GithubUpToDate"), headCommit)
 	default:
 		finish(dto.GithubStatusSuccess, "", headCommit)
 		if !req.ScriptOnly {
@@ -229,6 +242,17 @@ func runGithubDeploy(ctx context.Context, projectID uint, req githubDeployReq) {
 		}
 	}
 	githubPruneLogs(projectID, setting.LogRetention)
+}
+
+// githubDeployedCommit returns the commit of the last successful deploy of a project.
+func githubDeployedCommit(projectID uint) string {
+	logs, _ := githubRepo.ListLogs(githubRepo.WithByProjectID(projectID), githubRepo.WithByLogStatus(dto.GithubStatusSuccess), repo.WithOrderDesc("created_at"))
+	for _, item := range logs {
+		if item.Commit != "" && item.Trigger != dto.GithubTriggerBoot {
+			return item.Commit
+		}
+	}
+	return ""
 }
 
 // githubCloseTask records a task that failed before any sub task ran.
@@ -428,6 +452,65 @@ func (g *GithubService) SearchLogs(req dto.GithubLogSearch) (int64, []dto.Github
 		list = append(list, info)
 	}
 	return total, list, nil
+}
+
+const (
+	githubOutputRecords = 30
+	githubOutputRunSize = 128 << 10
+	githubOutputSize    = 512 << 10
+)
+
+// WebhookOutput returns what the webhook requests of a project did, oldest first, with the full
+// output of every run. It lasts until the webhook records are cleared or pruned.
+func (g *GithubService) WebhookOutput(req dto.GithubLogOutput) (string, error) {
+	logs, err := githubRepo.ListLogs(githubRepo.WithByProjectID(req.ProjectID), githubRepo.WithByTrigger(dto.GithubTriggerWebhook), repo.WithOrderDesc("created_at"))
+	if err != nil {
+		return "", err
+	}
+	var blocks []string
+	size := 0
+	for i := 0; i < len(logs) && i < githubOutputRecords && size < githubOutputSize; i++ {
+		item := logs[i]
+		header := fmt.Sprintf("===== %s  %s", item.CreatedAt.Format("2006-01-02 15:04:05"), item.Status)
+		if item.Commit != "" {
+			header += "  " + item.Commit[:min(7, len(item.Commit))]
+		}
+		body := ""
+		if item.TaskID != "" {
+			body = githubFileTail(path.Join(global.Dir.TaskDir, githubTaskScope, item.TaskID+".log"), githubOutputRunSize)
+		}
+		if item.Message != "" {
+			body = strings.TrimRight(body, "\n") + "\n" + item.Message
+		}
+		block := header + " =====\n" + strings.Trim(body, "\n") + "\n"
+		size += len(block)
+		blocks = append(blocks, block)
+	}
+	slices.Reverse(blocks)
+	return strings.Join(blocks, "\n"), nil
+}
+
+// githubFileTail returns the end of a file, at most limit bytes, or "" when it cannot be read.
+func githubFileTail(filePath string, limit int64) string {
+	file, err := os.Open(filePath)
+	if err != nil {
+		return ""
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return ""
+	}
+	if info.Size() > limit {
+		if _, err := file.Seek(-limit, io.SeekEnd); err != nil {
+			return ""
+		}
+	}
+	data, err := io.ReadAll(io.LimitReader(file, limit))
+	if err != nil {
+		return ""
+	}
+	return strings.ToValidUTF8(string(data), "")
 }
 
 func (g *GithubService) CleanLogs(req dto.GithubLogClean) error {

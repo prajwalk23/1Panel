@@ -122,6 +122,8 @@ func githubScriptInfo(script model.GithubScript, linkedID uint) dto.GithubScript
 		RunAsUser: script.RunAsUser,
 		IsDefault: script.IsDefault,
 		Linked:    script.ID == linkedID,
+
+		SkipUnchanged: script.SkipUnchanged,
 	}
 }
 
@@ -182,6 +184,8 @@ func (g *GithubService) CreateScript(req dto.GithubScriptOperate) (*dto.GithubSc
 		Content:   strings.ReplaceAll(req.Content, "\r\n", "\n"),
 		RunAsUser: runAs,
 		IsDefault: len(scripts) == 0,
+
+		SkipUnchanged: req.SkipUnchanged,
 	}
 	if err := githubRepo.CreateScript(&script); err != nil {
 		return nil, err
@@ -210,6 +214,8 @@ func (g *GithubService) UpdateScript(req dto.GithubScriptOperate) error {
 		"name":        name,
 		"content":     strings.ReplaceAll(req.Content, "\r\n", "\n"),
 		"run_as_user": runAs,
+
+		"skip_unchanged": req.SkipUnchanged,
 	})
 }
 

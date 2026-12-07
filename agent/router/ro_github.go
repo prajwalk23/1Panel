@@ -36,6 +36,7 @@ func (s *GithubRouter) InitRouter(Router *gin.RouterGroup) {
 
 		githubRouter.POST("/logs/search", baseApi.SearchGithubLogs)
 		githubRouter.POST("/logs/clean", baseApi.CleanGithubLogs)
+		githubRouter.POST("/logs/output", baseApi.LoadGithubWebhookOutput)
 
 		githubRouter.POST("/keys/search", baseApi.SearchGithubKeys)
 		githubRouter.POST("/keys", baseApi.CreateGithubKey)

@@ -51,6 +51,8 @@ type GithubScript struct {
 	Content   string `gorm:"type:text" json:"content"`
 	RunAsUser string `json:"runAsUser"`
 	IsDefault bool   `json:"isDefault"`
+	// SkipUnchanged leaves the script out when a pull finds no commit that was not deployed yet.
+	SkipUnchanged bool `json:"skipUnchanged"`
 }
 
 type GithubKey struct {

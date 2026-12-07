@@ -150,6 +150,7 @@ export namespace Github {
         runAsUser: string;
         isDefault: boolean;
         linked: boolean;
+        skipUnchanged: boolean;
     }
     export interface ScriptOperate {
         id?: number;
@@ -157,6 +158,7 @@ export namespace Github {
         name: string;
         content: string;
         runAsUser: string;
+        skipUnchanged: boolean;
     }
     export interface WebhookConfig {
         id: number;

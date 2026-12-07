@@ -121,6 +121,8 @@ type GithubScriptOperate struct {
 	Name      string `json:"name" validate:"required,max=128"`
 	Content   string `json:"content" validate:"max=65535"`
 	RunAsUser string `json:"runAsUser" validate:"max=64"`
+
+	SkipUnchanged bool `json:"skipUnchanged"`
 }
 
 type GithubScriptInfo struct {
@@ -132,6 +134,8 @@ type GithubScriptInfo struct {
 	RunAsUser string    `json:"runAsUser"`
 	IsDefault bool      `json:"isDefault"`
 	Linked    bool      `json:"linked"`
+
+	SkipUnchanged bool `json:"skipUnchanged"`
 }
 
 type GithubProjectStatus struct {
@@ -225,6 +229,10 @@ type GithubLogInfo struct {
 type GithubLogClean struct {
 	ProjectID uint   `json:"projectID"`
 	Trigger   string `json:"trigger"`
+}
+
+type GithubLogOutput struct {
+	ProjectID uint `json:"projectID" validate:"required"`
 }
 
 type GithubKeySearch struct {

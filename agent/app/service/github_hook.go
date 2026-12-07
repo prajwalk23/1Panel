@@ -77,12 +77,16 @@ func HandleGithubHook(req GithubHookRequest) GithubHookResult {
 		return skip(200, "pong", "", "GithubHookPing")
 	}
 	fromGithub := event != ""
-	if fromGithub && event != githubutil.EventPush {
-		return skip(202, "ignored", "event "+githubTrim(event, 64), "GithubHookIgnoredEvent", githubTrim(event, 64))
-	}
 
 	push, parseErr := githubutil.ParsePush(req.Body)
-	if fromGithub {
+	if fromGithub && event != githubutil.EventPush {
+		// Which events deploy is chosen in the webhook settings on GitHub, so any event that is
+		// sent runs. Their ref and commit fields do not describe the branch, so they are dropped.
+		if repoName := push.Repo.FullName; repoName != "" && !strings.EqualFold(repoName, project.Repo) {
+			return skip(400, "repository does not match project", "", "GithubHookWrongRepo", githubTrim(repoName, 100), project.Repo)
+		}
+		push = githubutil.PushEvent{}
+	} else if fromGithub {
 		if parseErr != nil {
 			return skip(400, "invalid payload", "", "GithubHookInvalidPayload")
 		}

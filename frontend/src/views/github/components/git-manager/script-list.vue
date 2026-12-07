@@ -17,6 +17,9 @@
                     <el-tag v-if="row.linked" size="small" type="success" class="ml-1">
                         {{ $t('github.linkedScript') }}
                     </el-tag>
+                    <el-tag v-if="row.skipUnchanged" size="small" type="info" class="ml-1">
+                        {{ $t('github.skipUnchangedTag') }}
+                    </el-tag>
                 </template>
             </el-table-column>
             <el-table-column :label="$t('github.commandsColumn')" min-width="220" show-overflow-tooltip>
@@ -72,6 +75,12 @@
                         <CodemirrorPro v-model="form.content" mode="shell" :minHeight="260" :heightDiff="520" />
                     </div>
                     <span class="input-help">{{ $t('github.deployCommandHelper') }}</span>
+                </el-form-item>
+                <el-form-item :label="$t('github.skipUnchanged')" prop="skipUnchanged">
+                    <div class="w-full">
+                        <el-switch v-model="form.skipUnchanged" />
+                    </div>
+                    <span class="input-help">{{ $t('github.skipUnchangedHelper') }}</span>
                 </el-form-item>
             </el-form>
             <template #footer>
@@ -129,6 +138,7 @@ const emptyForm = (): Github.ScriptOperate => ({
     name: '',
     content: '',
     runAsUser: '',
+    skipUnchanged: false,
 });
 const form = reactive<Github.ScriptOperate>(emptyForm());
 const rules = reactive({ name: [Rules.requiredInput], runAsUser: [Rules.requiredSelect] });
@@ -153,7 +163,13 @@ const load = async () => {
 const onOpenForm = async (row?: Github.ScriptInfo) => {
     Object.assign(form, emptyForm());
     if (row) {
-        Object.assign(form, { id: row.id, name: row.name, content: row.content, runAsUser: row.runAsUser || 'root' });
+        Object.assign(form, {
+            id: row.id,
+            name: row.name,
+            content: row.content,
+            runAsUser: row.runAsUser || 'root',
+            skipUnchanged: row.skipUnchanged,
+        });
     } else {
         // The backend fills in the folder and container of the project.
         const res = await loadGithubDefaultScript(props.projectId).catch(() => undefined);
