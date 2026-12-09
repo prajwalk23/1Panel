@@ -47,7 +47,7 @@ const MAX_ATTEMPTS = 3;
 const POLL_INTERVAL = 3000;
 const POLL_TIMEOUT = 5 * 60 * 1000;
 
-const emit = defineEmits<{ (e: 'done', sslId: number): void }>();
+const emit = defineEmits<{ (e: 'done', sslId: number): void; (e: 'closed'): void }>();
 
 const open = ref(false);
 const running = ref(false);
@@ -184,6 +184,7 @@ const handleClose = async () => {
         sslIdRef.value = 0;
     }
     open.value = false;
+    emit('closed');
 };
 
 onBeforeUnmount(() => {

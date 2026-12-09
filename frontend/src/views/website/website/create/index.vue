@@ -233,6 +233,44 @@
                         <span class="input-help">{{ $t('website.enableSSLHelper') }}</span>
                     </el-form-item>
                     <div v-if="website.enableSSL">
+                        <el-form-item :label="$t('website.sslConfig')" prop="sslType">
+                            <el-select v-model="website.sslType" @change="handleSSLTypeChange">
+                                <el-option :label="$t('website.newSSL')" value="create"></el-option>
+                                <el-option :label="$t('website.oldSSL')" value="existed"></el-option>
+                                <el-option :label="$t('website.manualSSL')" value="manual"></el-option>
+                            </el-select>
+                        </el-form-item>
+                        <div v-if="website.sslType === 'create'">
+                            <el-form-item :label="$t('website.acmeAccountManage')" prop="acmeAccountID">
+                                <el-select v-model="website.acmeAccountID" :placeholder="$t('website.selectAcme')">
+                                    <el-option
+                                        v-for="acme in acmeAccounts"
+                                        :key="acme.id"
+                                        :label="acme.email"
+                                        :value="acme.id"
+                                    >
+                                        <span>
+                                            {{ acme.email }}
+                                            <el-tag class="ml-5">{{ getAccountName(acme.type) }}</el-tag>
+                                        </span>
+                                    </el-option>
+                                </el-select>
+                                <span class="input-help" v-if="!acmeAccounts || acmeAccounts.length === 0">
+                                    {{ $t('website.newSSLNoAcme') }}
+                                </span>
+                                <span class="input-help" v-else>{{ $t('website.newSSLHelper') }}</span>
+                            </el-form-item>
+                        </div>
+                        <div v-if="website.sslType === 'manual'">
+                            <el-form-item :label="$t('website.privateKey')" prop="privateKey">
+                                <el-input v-model="website.privateKey" :rows="6" type="textarea" />
+                            </el-form-item>
+                            <el-form-item :label="$t('website.certificate')" prop="certificate">
+                                <el-input v-model="website.certificate" :rows="6" type="textarea" />
+                            </el-form-item>
+                        </div>
+                    </div>
+                    <div v-if="website.enableSSL && website.sslType === 'existed'">
                         <el-form-item :label="$t('website.acmeAccountManage')" prop="acmeAccountID">
                             <el-select
                                 v-model="website.acmeAccountID"
@@ -452,6 +490,7 @@
             </span>
         </el-card>
         <TaskLog ref="taskLog" />
+        <CreateSSL ref="sslCreateRef" @done="handleSSLIssued" @closed="handleSSLClosed" />
     </DrawerPro>
 </template>
 
@@ -461,6 +500,7 @@ import SSLAlert from '@/views/website/website/create/site-alert/index.vue';
 import DomainCreate from '@/views/website/website/domain-create/index.vue';
 import TaskLog from '@/components/log/task/index.vue';
 import Check from '../check/index.vue';
+import CreateSSL from '@/views/website/website/config/basic/https/create-ssl.vue';
 import GroupSelect from '@/views/website/website/components/group/index.vue';
 import WebsiteSSL from '@/views/website/website/components/website-ssl/index.vue';
 import LoadBalanceForm from '@/views/website/website/config/basic/load-balance/form/index.vue';
@@ -476,6 +516,9 @@ import {
     listSSL,
     preCheck,
     searchAcmeAccount,
+    searchWebsites,
+    updateHTTPSConfig,
+    uploadSSL,
     getDirConfig,
     searchTemplateOutputs,
 } from '@/api/modules/website';
@@ -554,6 +597,9 @@ const initData = () => ({
     dbType: 'mysql',
     dbHost: '',
     enableSSL: false,
+    sslType: 'existed',
+    privateKey: '',
+    certificate: '',
     websiteSSLID: undefined,
     acmeAccountID: undefined,
     domains: [],
@@ -598,6 +644,8 @@ const rules = ref<any>({
     dbPassword: [Rules.requiredInput, Rules.paramComplexity],
     dbHost: [Rules.requiredSelect],
     websiteSSLID: [Rules.requiredSelect],
+    privateKey: [Rules.requiredInput],
+    certificate: [Rules.requiredInput],
     parentWebsiteID: [Rules.requiredSelect],
     siteDir: [Rules.requiredSelect],
     streamPorts: [Rules.requiredInput],
@@ -614,6 +662,9 @@ const appReq = reactive({
 });
 const apps = ref<App.AppItem[]>([]);
 const preCheckRef = ref();
+const sslCreateRef = ref();
+let issuingWebsiteId = 0;
+let issuingSSLId = 0;
 const staticPath = ref('');
 const templateOutputs = ref<Website.TemplateOutputDTO[]>([]);
 const runtimeResource = ref('appstore');
@@ -969,7 +1020,7 @@ const getCertificateDomains = (ssl: SSLItem): string[] => {
 };
 
 const tryAutoSelectSSL = (): boolean => {
-    if (!website.value.enableSSL) {
+    if (!website.value.enableSSL || website.value.sslType !== 'existed') {
         return false;
     }
     if (userSelectedSSL.value) {
@@ -1029,6 +1080,91 @@ const handleSSLSelectChange = (sslId: number | undefined) => {
     applySSLSelection(sslId, true);
 };
 
+const handleSSLTypeChange = (type: string) => {
+    applySSLSelection(undefined);
+    userSelectedSSL.value = false;
+    if (type === 'create') {
+        const list = acmeAccounts.value || [];
+        if (!list.some((acme: any) => acme.id === website.value.acmeAccountID) && list.length > 0) {
+            website.value.acmeAccountID = list[0].id;
+        }
+    } else if (type === 'existed' && website.value.acmeAccountID !== undefined) {
+        listSSLs();
+    }
+};
+
+// an uploaded certificate has no id in the response, so take the newest imported one
+const importCertificate = async () => {
+    await uploadSSL({
+        type: 'paste',
+        privateKey: website.value.privateKey,
+        certificate: website.value.certificate,
+        privateKeyPath: '',
+        certificatePath: '',
+        sslID: 0,
+        description: '',
+    });
+    const res = await listSSL({ acmeAccountID: '0' });
+    const ready = (res.data || []).filter((item: any) => item.pem !== '');
+    if (ready.length === 0) {
+        throw new Error(i18n.global.t('website.selectSSL'));
+    }
+    return Math.max(...ready.map((item: any) => item.id));
+};
+
+const findCreatedWebsite = async (alias: string) => {
+    const res = await searchWebsites({
+        page: 1,
+        pageSize: 20,
+        name: alias,
+        orderBy: 'created_at',
+        order: 'null',
+        websiteGroupId: 0,
+    });
+    return (res.data.items || []).find((item) => item.alias === alias);
+};
+
+const enableIssuedSSL = async (sslId: number) => {
+    await updateHTTPSConfig({
+        enable: true,
+        websiteId: issuingWebsiteId,
+        websiteSSLId: sslId,
+        type: 'existed',
+        importType: 'paste',
+        privateKey: '',
+        certificate: '',
+        privateKeyPath: '',
+        certificatePath: '',
+        httpConfig: 'HTTPToHTTPS',
+        hsts: true,
+        hstsIncludeSubDomains: false,
+        http3: false,
+        httpsPort: '443',
+        acmeAccountID: Number(website.value.acmeAccountID) || 0,
+        SSLProtocol: ['TLSv1.3', 'TLSv1.2'],
+        algorithm:
+            'ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-SHA384:ECDHE-RSA-AES128-SHA256:!aNULL:!eNULL:!EXPORT:!DSS:!DES:!RC4:!3DES:!MD5:!PSK:!KRB5:!SRP:!CAMELLIA:!SEED',
+    } as any);
+};
+
+const handleSSLIssued = async (sslId: number) => {
+    issuingSSLId = sslId;
+    try {
+        await enableIssuedSSL(sslId);
+        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+    } catch (error) {
+    } finally {
+        handleClose();
+    }
+};
+
+// issuing failed or was dismissed: the website exists, HTTPS can be set up later from its config
+const handleSSLClosed = () => {
+    if (issuingSSLId === 0) {
+        handleClose();
+    }
+};
+
 const listSSLs = () => {
     listSSL({
         acmeAccountID: String(website.value.acmeAccountID),
@@ -1066,6 +1202,12 @@ const submit = async (formEl: FormInstance | undefined) => {
             (website.value.type === 'runtime' && website.value.runtimeType === 'php') ||
             website.value.type === 'static';
         if (gitSite && gitEnabled.value && !gitRef.value?.validate()) return;
+        const issueAfterCreate =
+            website.value.type !== 'stream' && website.value.enableSSL && website.value.sslType === 'create';
+        if (issueAfterCreate && !website.value.acmeAccountID) {
+            MsgError(i18n.global.t('website.newSSLNoAcme'));
+            return;
+        }
         loading.value = true;
         try {
             const res = await preCheck({});
@@ -1102,10 +1244,36 @@ const submit = async (formEl: FormInstance | undefined) => {
                 } else {
                     website.value.gitMode = 'none';
                 }
+                const withSSL = website.value.type !== 'stream' && website.value.enableSSL;
+                if (withSSL && website.value.sslType === 'manual') {
+                    website.value.websiteSSLID = (await importCertificate()) as any;
+                }
                 const taskID = uuidv4();
                 website.value.taskID = taskID;
-                await createWebsite(website.value);
+                const payload: any = { ...website.value };
+                delete payload.sslType;
+                delete payload.privateKey;
+                delete payload.certificate;
+                if (issueAfterCreate) {
+                    // the certificate is issued once the site is reachable, then HTTPS is switched on
+                    payload.enableSSL = false;
+                    payload.websiteSSLID = undefined;
+                    payload.domains = (payload.domains || []).map((item: any) => ({ ...item, ssl: false }));
+                }
+                await createWebsite(payload);
                 MsgSuccess(i18n.global.t('commons.msg.createSuccess'));
+                if (issueAfterCreate) {
+                    const created = await findCreatedWebsite(website.value.alias);
+                    if (created) {
+                        issuingWebsiteId = created.id;
+                        issuingSSLId = 0;
+                        sslCreateRef.value.acceptParams({
+                            websiteId: created.id,
+                            acmeAccountId: Number(website.value.acmeAccountID),
+                        });
+                        return;
+                    }
+                }
                 handleClose();
                 openTaskLog(taskID);
             }
