@@ -7,9 +7,7 @@
                 </el-select>
             </el-form-item>
             <el-form-item :label="$t('website.dnsRecordHost')" prop="name">
-                <el-input v-model.trim="record.name">
-                    <template #append>.{{ zoneName }}</template>
-                </el-input>
+                <el-input v-model.trim="record.name" />
             </el-form-item>
             <el-form-item :label="$t('website.dnsRecordValue')" prop="value">
                 <div class="flex w-full gap-2">
