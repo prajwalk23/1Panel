@@ -1,5 +1,5 @@
-# fork: tests pull requests into main (for example upstream sync PRs) and manual runs. It does not build:
-# release.yml builds the frontend and the binaries when a tag is pushed, and runs the same tests.
+# fork: tests pull requests into main (for example upstream sync PRs) and manual runs. It does not build
+# the binaries: release.yml does that when a tag is pushed, and runs the same Go tests.
 name: Fork CI
 
 on:
@@ -15,6 +15,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  frontend:
+    name: Frontend type check
+    if: github.repository != '1Panel-dev/1Panel'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Build frontend
+        # Also generates auto-imports.d.ts and components.d.ts, which the type check needs and git ignores.
+        run: make build_frontend
+
+      - name: Type check
+        run: cd frontend && npm run type-check
+
   build:
     name: Test
     if: github.repository != '1Panel-dev/1Panel'
