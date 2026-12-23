@@ -598,6 +598,11 @@ func isSimplePathAuthLocation(dir components.IDirective) bool {
 // The panel's auxiliary includes may contain user edits. Look at the current
 // files for locations that could take precedence over path authentication.
 func checkPathAuthSiteInclude(alias, include string) error {
+	// fork: the shared error pages snippet only holds error_page directives and a ^~
+	// location, so it cannot take precedence over path authentication.
+	if include == errorPagesInclude() {
+		return nil
+	}
 	prefix := path.Join("/www/sites", alias) + "/"
 	relative, ok := strings.CutPrefix(include, prefix)
 	if !ok || !slices.Contains([]string{"rewrite/" + alias + ".conf", "redirect/*.conf", "proxy/*.conf", "cors/cors.conf"}, relative) {
