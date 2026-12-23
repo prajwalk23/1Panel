@@ -78,6 +78,7 @@ Base: upstream tag `v2.6.1` (6a889e606). Upstream changes are ported by hand fro
 | `agent/app/service/website_auth_basic.go` | `checkPathAuthSiteInclude` accepts the shared error pages snippet. Without this, path authentication refuses every site that has it (no security migration, no create or edit, no PHP switch) | re-add the early return; `website_path_auth_fork_test.go` covers it |
 | `agent/app/service/{app_store_index,app_icon_sync}_test.go` | use `newAppStoreTestServer`: upstream forces TLS verification (#14336) and these two tests were not updated | take upstream's file if it passes |
 | `agent/app/service/website_auth_basic_test.go` | `TestCollectSyncedPathAuthConfigsAcrossPHPSwitches` matches #14594 (adds the `.pass` file, keeps the saved modifier) | take upstream's file if it passes |
+| `frontend/src/views/{container/network/detail,host/process/process/detail,website/website/config/basic/proxy/create}/index.vue`, `views/setting/alert/setting/drawer/custom-webhook-form.vue` | type fixes only, so `npm run type-check` reports 0 errors (checked in `fork-ci.yml`) | take upstream's file if the type check still passes |
 | `frontend/tests/website-dns-record.test.mjs` | `dnsRecordHostHelper` is not checked (stale in upstream v2.6.1) | take upstream's file if it passes |
 
 ## Removed upstream features

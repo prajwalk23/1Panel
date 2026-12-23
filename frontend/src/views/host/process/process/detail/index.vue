@@ -112,6 +112,12 @@ const data = ref({
     data: '',
     stack: '',
     locked: '',
+    // fork: shown on the page and sent by the server, but missing here upstream
+    pss: '',
+    uss: '',
+    shared: '',
+    text: '',
+    dirty: '',
     openFiles: [],
     connects: [],
 });

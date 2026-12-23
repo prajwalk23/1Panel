@@ -456,7 +456,8 @@ const updateBodyTemplate = (template: string) => {
 const formatJsonBody = () => {
     if (props.modelValue.body.type !== 'json') return;
     const result = formatCustomWebhookJsonTemplate(props.modelValue.body.template);
-    if (!result.success) {
+    // fork: without strict mode TypeScript only narrows the type on an explicit comparison
+    if (result.success === false) {
         MsgError(
             i18n.global.t(
                 result.error === 'bodyTooLarge'
