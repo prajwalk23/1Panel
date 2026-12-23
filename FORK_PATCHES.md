@@ -75,6 +75,9 @@ Base: upstream tag `v2.6.1` (6a889e606). Upstream changes are ported by hand fro
 | `agent/app/service/website.go`, `agent/app/repo/website.go`, `agent/router/ro_website.go`, `agent/app/api/v2/website.go` | `GET /websites/runtime/types` for that dropdown (the `runtimeType` search filter itself is upstream code) | re-add |
 | `frontend/src/views/website/website/{components/https,config/basic/https}/index.vue`, `create/index.vue` | Create new / Existing / Import SSL options (`allowCreate`) | re-add next to upstream's props |
 | `frontend/src/views/website/ssl/dns-record/index.vue` | "Manage DNS providers" button | re-add |
+| `agent/app/service/website_auth_basic.go` | `checkPathAuthSiteInclude` accepts the shared error pages snippet. Without this, path authentication refuses every site that has it (no security migration, no create or edit, no PHP switch) | re-add the early return; `website_path_auth_fork_test.go` covers it |
+| `agent/app/service/{app_store_index,app_icon_sync}_test.go` | use `newAppStoreTestServer`: upstream forces TLS verification (#14336) and these two tests were not updated | take upstream's file if it passes |
+| `agent/app/service/website_auth_basic_test.go` | `TestCollectSyncedPathAuthConfigsAcrossPHPSwitches` matches #14594 (adds the `.pass` file, keeps the saved modifier) | take upstream's file if it passes |
 | `frontend/tests/website-dns-record.test.mjs` | `dnsRecordHostHelper` is not checked (stale in upstream v2.6.1) | take upstream's file if it passes |
 
 ## Removed upstream features
@@ -112,6 +115,7 @@ It also calls these package-private helpers from `upgrade.go`. A rename upstream
 
 ## New files (no conflict risk)
 
+- Tests for upstream code: `agent/app/service/{app_store_tls,website_path_auth}_fork_test.go`
 - Agent: `agent/utils/github/`, `agent/app/model/github.go`, `agent/app/dto/github.go`,
   `agent/app/repo/github.go`, `agent/app/service/github*.go`, `agent/app/api/v2/github.go`,
   `agent/router/ro_github.go`, `agent/init/migration/migrations/github*.go`, `agent/i18n/lang/github/`,

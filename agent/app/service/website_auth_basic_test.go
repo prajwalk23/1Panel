@@ -65,9 +65,16 @@ func TestApplyPathAuthLocationMatch(t *testing.T) {
 	}
 }
 
+// fork: updated to the current behaviour, a saved location modifier is kept (upstream's test is stale)
 func TestCollectSyncedPathAuthConfigsAcrossPHPSwitches(t *testing.T) {
 	fileOp := files.NewFileOp()
-	authDir := t.TempDir()
+	authDir := filepath.Join(t.TempDir(), "demo", "path_auth")
+	if err := os.MkdirAll(filepath.Join(authDir, "pass"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(authDir, "pass", "test.pass"), []byte("u:p\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	confPath := filepath.Join(authDir, "test.conf")
 
 	legacyConf := `location ~* ^/test/ {
@@ -103,7 +110,7 @@ func TestCollectSyncedPathAuthConfigsAcrossPHPSwitches(t *testing.T) {
 		t.Fatal("expected server PHP location to be found")
 	}
 
-	// 1. Legacy ~* config + switch to PHP 8.3 (127.0.0.1:9001): upgrades to ^~, nests sensitive deny before PHP location.
+	// 1. Legacy ~* config + switch to PHP 8.3 (127.0.0.1:9001): keeps the saved modifier, nests sensitive deny before PHP location.
 	configs, _, err := collectSyncedPathAuthConfigs(fileOp, authDir, true, "127.0.0.1:9001", server)
 	if err != nil {
 		t.Fatalf("collectSyncedPathAuthConfigs (enable PHP) failed: %v", err)
@@ -112,8 +119,8 @@ func TestCollectSyncedPathAuthConfigsAcrossPHPSwitches(t *testing.T) {
 		t.Fatalf("expected 1 synced config, got %d", len(configs))
 	}
 	dumped := nginx.DumpConfig(configs[0], nginx.IndentedStyle)
-	if !strings.Contains(dumped, "location ^~ /test/ {") {
-		t.Fatalf("expected upgraded ^~ location, got:\n%s", dumped)
+	if !strings.Contains(dumped, "location ~* ^/test/ {") {
+		t.Fatalf("expected the saved modifier to be kept, got:\n%s", dumped)
 	}
 	denyIdx := strings.Index(dumped, defaultSensitiveDenyMatch)
 	phpIdx := strings.Index(dumped, "location ~ [^/]\\.php(/|$) {")
@@ -158,11 +165,20 @@ func TestCollectSyncedPathAuthConfigsAcrossPHPSwitches(t *testing.T) {
 	if strings.Contains(dumped, "fastcgi_pass") || strings.Contains(dumped, "location ~ [^/]\\.php(/|$)") {
 		t.Fatalf("expected nested PHP location removed for static site, got:\n%s", dumped)
 	}
-	if !strings.Contains(dumped, "location ^~ /test/ {") || !strings.Contains(dumped, `auth_basic "Authorization";`) {
+	if !strings.Contains(dumped, "location ~* ^/test/ {") || !strings.Contains(dumped, `auth_basic "Authorization";`) {
 		t.Fatalf("expected auth_basic preserved, got:\n%s", dumped)
 	}
 	if !strings.Contains(dumped, defaultSensitiveDenyMatch) || !strings.Contains(dumped, "return 404;") {
 		t.Fatalf("expected sensitive-file deny preserved on static site, got:\n%s", dumped)
+	}
+
+	// A kept regex location is protected by order: the include has to precede the PHP handler.
+	if _, err := ensurePathAuthInclude(server, "demo"); err != nil {
+		t.Fatalf("ensurePathAuthInclude: %v", err)
+	}
+	vhost := nginx.DumpConfig(parsedServerCfg, nginx.IndentedStyle)
+	if strings.Index(vhost, "path_auth/*.conf") > strings.Index(vhost, "location ~ [^/]\\.php(/|$)") {
+		t.Fatalf("expected path auth include before the PHP handler, got:\n%s", vhost)
 	}
 }
 
