@@ -1516,3 +1516,4 @@ var UpdateAiMenus = &gormigrate.Migration{
 		})
 	},
 }
+

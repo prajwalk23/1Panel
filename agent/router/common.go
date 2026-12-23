@@ -1,6 +1,10 @@
 package router
 
 func commonGroups() []CommonRouter {
+	return commonGroupsWithStoreSync(nil)
+}
+
+func commonGroupsWithStoreSync(syncCustomStore func(string) (bool, error)) []CommonRouter {
 	return []CommonRouter{
 		&DashboardRouter{},
 		&HostRouter{},
@@ -11,7 +15,7 @@ func commonGroups() []CommonRouter {
 		&CronjobRouter{},
 		&BackupRouter{},
 		&SettingRouter{},
-		&AppRouter{},
+		&AppRouter{syncCustomStore: syncCustomStore},
 		&WebsiteRouter{},
 		&WebsiteDnsAccountRouter{},
 		&WebsiteDnsRecordRouter{},

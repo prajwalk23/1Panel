@@ -86,6 +86,7 @@ func Start() {
 	if err != nil {
 		panic(err)
 	}
+	InitOthersAfterListen(processStartedAt)
 	// fork: the MCP socket bridge and Docker runtime preparation only start when MCP is
 	// enabled (no mcp_settings row on a fresh install means disabled).
 	mcpEnabled, _ := (repo.MCPRepo{DB: global.DB}).Enabled()

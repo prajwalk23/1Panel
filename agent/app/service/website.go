@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"crypto/x509"
 	"database/sql"
 	"encoding/base64"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"path"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -43,6 +45,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/nginx/components"
 	"github.com/1Panel-dev/1Panel/agent/utils/nginx/parser"
 	"github.com/1Panel-dev/1Panel/agent/utils/re"
+	"gorm.io/gorm"
 )
 
 type WebsiteService struct {
@@ -77,10 +80,13 @@ type IWebsiteService interface {
 	OpWebsite(req request.WebsiteOp) error
 	GetWebsiteOptions(req request.WebsiteOptionReq) ([]response.WebsiteOption, error)
 	UpdateWebsite(req request.WebsiteUpdate) error
+	UpdateWebsiteFavorite(req request.WebsiteFavorite) error
+	UpdateWebsiteSort(req request.WebsiteSort) error
 	DeleteWebsite(req request.WebsiteDelete) error
 	GetWebsite(id uint) (response.WebsiteDTO, error)
 
 	ChangePHPVersion(req request.WebsitePHPVersionReq) error
+	BatchChangePHPVersion(req request.WebsiteBatchPHPVersionReq) ([]response.WebsiteBatchPHPVersionResult, error)
 	OperateCrossSiteAccess(req request.CrossSiteAccessOp) error
 	ExecComposer(req request.ExecComposerReq) error
 	ChangeGroup(group, newGroup uint) error
@@ -167,14 +173,81 @@ func NewIWebsiteService() IWebsiteService {
 	return &WebsiteService{}
 }
 
+func nextWebsiteSortOrder(db *gorm.DB) (int, error) {
+	var website model.Website
+	if err := db.Select("sort_order").Order("sort_order DESC").First(&website).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	return website.SortOrder + 1, nil
+}
+
+func websiteIDsForSort(tx *gorm.DB) ([]uint, error) {
+	var ids []uint
+	err := tx.Model(&model.Website{}).
+		Order("sort_order ASC, created_at DESC, id DESC").
+		Pluck("id", &ids).Error
+	return ids, err
+}
+
+func validateWebsiteSortIDs(currentIDs, requestedIDs []uint) error {
+	if len(requestedIDs) == 0 || len(requestedIDs) != len(currentIDs) {
+		return buserr.New("ErrInvalidParams")
+	}
+	current := make(map[uint]struct{}, len(currentIDs))
+	for _, id := range currentIDs {
+		current[id] = struct{}{}
+	}
+	requested := make(map[uint]struct{}, len(requestedIDs))
+	for _, id := range requestedIDs {
+		if _, exists := current[id]; !exists {
+			return buserr.New("ErrInvalidParams")
+		}
+		if _, exists := requested[id]; exists {
+			return buserr.New("ErrInvalidParams")
+		}
+		requested[id] = struct{}{}
+	}
+	return nil
+}
+
+func saveWebsiteSortIDs(tx *gorm.DB, ids []uint) error {
+	currentIDs, err := websiteIDsForSort(tx)
+	if err != nil {
+		return err
+	}
+	if err := validateWebsiteSortIDs(currentIDs, ids); err != nil {
+		return err
+	}
+	for index, id := range ids {
+		if err := tx.Model(&model.Website{}).
+			Where("id = ?", id).
+			UpdateColumn("sort_order", index).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (w WebsiteService) PageWebsite(req request.WebsiteSearch) (int64, []response.WebsiteRes, error) {
 	var (
 		websiteDTOs []response.WebsiteRes
 		opts        []repo.DBOption
 	)
+	if req.OrderBy == "sort_order" {
+		opts = append(opts, repo.WithOrderRuleBy("favorite", "descending"))
+	}
 	opts = append(
 		opts,
 		repo.WithOrderRuleBy(req.OrderBy, req.Order),
+	)
+	if req.OrderBy != "sort_order" {
+		opts = append(opts, repo.WithOrderRuleBy("sort_order", "ascending"))
+	}
+	opts = append(
+		opts,
 		repo.WithOrderRuleBy("created_at", "descending"),
 		repo.WithOrderRuleBy("id", "descending"),
 	)
@@ -201,6 +274,7 @@ func (w WebsiteService) PageWebsite(req request.WebsiteSearch) (int64, []respons
 	if err != nil {
 		return 0, nil, err
 	}
+	certificates := make(map[uint]*x509.Certificate)
 	for _, web := range websites {
 		var (
 			appName      string
@@ -224,25 +298,32 @@ func (w WebsiteService) PageWebsite(req request.WebsiteSearch) (int64, []respons
 		}
 		sitePath := GetSitePath(web, SiteDir)
 
+		cert, parsed := certificates[web.WebsiteSSLID]
+		if !parsed && web.Protocol == constant.ProtocolHTTPS && web.WebsiteSSLID != 0 {
+			cert, _ = parseCertificatePEM([]byte(web.WebsiteSSL.Pem))
+			certificates[web.WebsiteSSLID] = cert
+		}
 		siteDTO := response.WebsiteRes{
-			ID:            web.ID,
-			CreatedAt:     web.CreatedAt,
-			Protocol:      web.Protocol,
-			PrimaryDomain: web.PrimaryDomain,
-			Type:          web.Type,
-			Remark:        web.Remark,
-			Status:        web.Status,
-			Alias:         web.Alias,
-			AppName:       appName,
-			ExpireDate:    web.ExpireDate,
-			SSLExpireDate: web.WebsiteSSL.ExpireDate,
-			SSLStatus:     checkSSLStatus(web.WebsiteSSL.ExpireDate),
-			RuntimeName:   runtimeName,
-			SitePath:      sitePath,
-			AppInstallID:  appInstallID,
-			RuntimeType:   runtimeType,
-			Favorite:      web.Favorite,
-			IPV6:          web.IPV6,
+			SSLDomainMismatch: websiteCertificateDomainMismatch(web, cert),
+			ID:                web.ID,
+			CreatedAt:         web.CreatedAt,
+			Protocol:          web.Protocol,
+			PrimaryDomain:     web.PrimaryDomain,
+			Type:              web.Type,
+			Remark:            web.Remark,
+			Status:            web.Status,
+			Alias:             web.Alias,
+			AppName:           appName,
+			ExpireDate:        web.ExpireDate,
+			SSLExpireDate:     web.WebsiteSSL.ExpireDate,
+			SSLStatus:         checkSSLStatus(web.WebsiteSSL.ExpireDate),
+			RuntimeName:       runtimeName,
+			SitePath:          sitePath,
+			AppInstallID:      appInstallID,
+			RuntimeType:       runtimeType,
+			Favorite:          web.Favorite,
+			SortOrder:         web.SortOrder,
+			IPV6:              web.IPV6,
 		}
 
 		if siteDTO.Type == constant.Subsite {
@@ -291,6 +372,25 @@ func newWebsiteCreateHTTPSOp(sslID uint) request.WebsiteHTTPSOp {
 		Hsts:                  true,
 		HstsIncludeSubDomains: true,
 	}
+}
+
+func deploymentWebAddress(protocol string, domains []model.WebsiteDomain, httpPort, httpsPort int) string {
+	host := strings.Trim(domains[0].Domain, "[]")
+	port := domains[0].Port
+	standardPort := 80
+	if protocol == constant.ProtocolHTTPS {
+		standardPort = 443
+		plan := buildWebsiteTLSPlan(domains, httpPort, httpsPort)
+		if !slices.Contains(plan.httpsPorts, port) {
+			port = plan.redirectPort
+		}
+	}
+	if port != standardPort {
+		host = net.JoinHostPort(host, strconv.Itoa(port))
+	} else if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	return strings.ToLower(protocol) + "://" + host
 }
 
 func (w WebsiteService) CreateWebsite(create request.WebsiteCreate) (err error) {
@@ -344,6 +444,7 @@ func (w WebsiteService) CreateWebsite(create request.WebsiteCreate) (err error) 
 		runtime       *model.Runtime
 		primaryDomain string
 		initialSSL    *websiteInitialSSL
+		firewallPorts []int
 	)
 	if website.Type == constant.Stream {
 		if create.StreamConfig.StreamPorts == "" {
@@ -364,6 +465,7 @@ func (w WebsiteService) CreateWebsite(create request.WebsiteCreate) (err error) 
 		if err != nil {
 			return err
 		}
+		firewallPorts = selectedWebsiteFirewallPorts(create.Domains, defaultHttpPort)
 		primaryDomain = domains[0].Domain
 		if domains[0].Port != defaultHttpPort {
 			primaryDomain = fmt.Sprintf("%s:%v", domains[0].Domain, domains[0].Port)
@@ -606,6 +708,11 @@ func (w WebsiteService) CreateWebsite(create request.WebsiteCreate) (err error) 
 
 		tx, ctx := helper.GetTxAndContext()
 		defer tx.Rollback()
+		sortOrder, err := nextWebsiteSortOrder(tx)
+		if err != nil {
+			return err
+		}
+		website.SortOrder = sortOrder
 		if err = websiteRepo.Create(ctx, website); err != nil {
 			return err
 		}
@@ -615,6 +722,15 @@ func (w WebsiteService) CreateWebsite(create request.WebsiteCreate) (err error) 
 				domains[i].WebsiteID = website.ID
 			}
 			if err = websiteDomainRepo.BatchCreate(ctx, domains); err != nil {
+				return err
+			}
+		}
+
+		if website.Type == constant.Deployment {
+			address := deploymentWebAddress(website.Protocol, domains, defaultHttpPort, nginxInstall.HttpsPort)
+			if err := tx.Model(&model.AppInstall{}).
+				Where("id = ? AND (web_ui IS NULL OR web_ui = '')", website.AppInstallID).
+				Update("web_ui", address).Error; err != nil {
 				return err
 			}
 		}
@@ -650,6 +766,12 @@ func (w WebsiteService) CreateWebsite(create request.WebsiteCreate) (err error) 
 		createTask.AddSubTaskWithIgnoreErr(i18n.GetWithName("ConfigFTP", create.FtpUser), createFtpUser)
 	}
 
+	if len(firewallPorts) > 0 {
+		step := fmt.Sprintf("%s (TCP %v)", i18n.GetMsgByKey("FirewallCreateRulesStep"), firewallPorts)
+		createTask.AddSubTaskWithIgnoreErr(step, func(_ *task.Task) error {
+			return ensureFirewallPorts(firewallPorts)
+		})
+	}
 	if err := createTask.Execute(); err != nil {
 		return err
 	}
@@ -657,6 +779,21 @@ func (w WebsiteService) CreateWebsite(create request.WebsiteCreate) (err error) 
 		global.LOG.Errorf("bind deployment website to agent failed: %v", err)
 	}
 	return nil
+}
+
+func selectedWebsiteFirewallPorts(domains []request.WebsiteDomain, defaultPort int) []int {
+	var ports []int
+	for _, domain := range domains {
+		if domain.AllowFirewall && domain.Domain != "" {
+			port := domain.Port
+			if port == 0 {
+				port = defaultPort
+			}
+			ports = append(ports, port)
+		}
+	}
+	slices.Sort(ports)
+	return slices.Compact(ports)
 }
 
 func (w WebsiteService) OpWebsite(req request.WebsiteOp) error {
@@ -703,7 +840,6 @@ func (w WebsiteService) UpdateWebsite(req request.WebsiteUpdate) error {
 	}
 	website.Remark = req.Remark
 	website.IPV6 = req.IPV6
-	website.Favorite = req.Favorite
 
 	if req.ExpireDate != "" {
 		expireDate, err := time.Parse(constant.DateLayout, req.ExpireDate)
@@ -714,6 +850,38 @@ func (w WebsiteService) UpdateWebsite(req request.WebsiteUpdate) error {
 	}
 
 	return websiteRepo.Save(context.TODO(), &website)
+}
+
+func (w WebsiteService) UpdateWebsiteFavorite(req request.WebsiteFavorite) error {
+	return global.DB.WithContext(context.Background()).Transaction(func(tx *gorm.DB) error {
+		var website model.Website
+		if err := tx.Select("id").First(&website, req.ID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return buserr.New("ErrInvalidParams")
+			}
+			return err
+		}
+
+		var maxSort int
+		if err := tx.Model(&model.Website{}).
+			Where("favorite = ?", req.Favorite).
+			Select("COALESCE(MAX(sort_order), 0)").
+			Scan(&maxSort).Error; err != nil {
+			return err
+		}
+		return tx.Model(&model.Website{}).
+			Where("id = ?", req.ID).
+			Updates(map[string]interface{}{
+				"favorite":   req.Favorite,
+				"sort_order": maxSort + 1,
+			}).Error
+	})
+}
+
+func (w WebsiteService) UpdateWebsiteSort(req request.WebsiteSort) error {
+	return global.DB.WithContext(context.Background()).Transaction(func(tx *gorm.DB) error {
+		return saveWebsiteSortIDs(tx, req.IDs)
+	})
 }
 
 func (w WebsiteService) GetWebsite(id uint) (response.WebsiteDTO, error) {
@@ -928,6 +1096,8 @@ func (w WebsiteService) GetNginxConfigByScope(req request.NginxScopeReq) (*respo
 }
 
 func (w WebsiteService) UpdateNginxConfigByScope(req request.NginxConfigUpdate) error {
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	keys, ok := dto.ScopeKeyMap[req.Scope]
 	if !ok || len(keys) == 0 {
 		return nil
@@ -983,6 +1153,20 @@ func (w WebsiteService) GetWebsiteHTTPS(websiteId uint) (response.WebsiteHTTPS, 
 		res        response.WebsiteHTTPS
 		httpsPorts []string
 	)
+	globalRedirectPort, err := getGlobalHTTPSRedirectPort()
+	if err != nil {
+		return response.WebsiteHTTPS{}, err
+	}
+	res.GlobalRedirectPort = globalRedirectPort
+	redirectState, err := getWebsiteHTTPSRedirectState(website)
+	if err != nil {
+		return response.WebsiteHTTPS{}, err
+	}
+	if redirectState.Port > 0 {
+		port := redirectState.Port
+		res.SiteRedirectPort = &port
+	}
+	res.RedirectPortManaged = redirectState.Managed
 
 	httpsPortsMap := getHttpsPort(websiteId)
 	for port := range httpsPortsMap {
@@ -1212,6 +1396,8 @@ func (w WebsiteService) PreInstallCheck(req request.WebsiteInstallCheckReq) ([]r
 }
 
 func (w WebsiteService) UpdateNginxConfigFile(req request.WebsiteNginxUpdate) error {
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	website, err := websiteRepo.GetFirst(repo.WithByID(req.ID))
 	if err != nil {
 		return err
@@ -1379,6 +1565,8 @@ func (w WebsiteService) ChangeDefaultServer(id uint) error {
 }
 
 func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err error) {
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	website, err := websiteRepo.GetFirst(repo.WithByID(req.WebsiteID))
 	if err != nil {
 		return err
@@ -1392,14 +1580,6 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 		if oldRuntime.Resource == constant.ResourceLocal {
 			return buserr.New("ErrPHPResource")
 		}
-		client, err := docker.NewDockerClient()
-		if err != nil {
-			return err
-		}
-		defer client.Close()
-		if !checkImageLike(client, oldRuntime.Image) {
-			return buserr.WithName("ErrImageNotExist", oldRuntime.Name)
-		}
 	}
 
 	if req.RuntimeID > 0 {
@@ -1409,6 +1589,17 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 		}
 		if runtime.Resource == constant.ResourceLocal {
 			return buserr.New("ErrPHPResource")
+		}
+		if runtime.Type != constant.RuntimePHP {
+			return fmt.Errorf("target runtime must be PHP")
+		}
+		client, err := docker.NewDockerClient()
+		if err != nil {
+			return err
+		}
+		defer client.Close()
+		if err := validateWebsitePHPImage(context.Background(), client, runtime.Image, runtime.Name); err != nil {
+			return err
 		}
 		website.RuntimeID = runtime.ID
 		website.AppInstallID = 0
@@ -1425,8 +1616,7 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 		return err
 	}
 	websites := append([]model.Website{website}, subsites...)
-	configs := make([]*components.Config, 0, len(websites))
-	oldContents := make(map[string][]byte, len(websites))
+	var changes []pathAuthFileChange
 	fileOp := files.NewFileOp()
 	for i := range websites {
 		site := &websites[i]
@@ -1439,15 +1629,15 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 		if err != nil {
 			return err
 		}
-		config, err := parser.NewStringParser(string(content)).Parse()
+		config, err := parsePathAuthConfig(content)
 		if err != nil {
 			return err
 		}
-		servers := config.FindServers()
-		if len(servers) == 0 {
-			return errors.New("nginx config is not valid")
+		server, err := singlePathAuthServer(config)
+		if err != nil {
+			return fmt.Errorf("%s: %w", configPath, err)
 		}
-		server := servers[0]
+		before := nginx.DumpConfig(config, nginx.IndentedStyle)
 		if i == 0 || wasPHP != (req.RuntimeID > 0) {
 			if req.RuntimeID > 0 {
 				server.UpdateDirective("index", []string{"index.php index.html index.htm default.php default.htm default.html"})
@@ -1455,33 +1645,36 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 				server.UpdateDirective("index", []string{"index.html index.php index.htm default.php default.htm default.html"})
 			}
 		}
-		if req.RuntimeID > 0 && site.Status != constant.WebStopped {
-			updated := false
-			for _, location := range server.FindDirectives("location") {
-				if strings.Join(location.GetParameters(), " ") == "~ [^/]\\.php(/|$)" && location.GetBlock() != nil {
-					location.GetBlock().UpdateDirective("fastcgi_pass", []string{site.Proxy})
-					updated = true
-				}
+		phpEnabled := req.RuntimeID > 0 && (site.Status != constant.WebStopped || server.HasStopPage())
+		hasAuthRules := false
+		if hasPathAuthInclude(server, site.Alias) {
+			authConfigs, originals, err := collectSyncedPathAuthConfigs(fileOp, GetSitePath(*site, SitePathAuthBasicDir), phpEnabled, site.Proxy, server)
+			if err != nil {
+				return pathAuthConfigError(err)
 			}
-			if !updated {
+			hasAuthRules = len(originals) > 0
+			for _, c := range authConfigs {
+				changes = append(changes, pathAuthFileChange{path: c.FilePath, before: originals[c.FilePath], after: []byte(nginx.DumpConfig(c, nginx.IndentedStyle))})
+			}
+		}
+		if phpEnabled {
+			if handler := findServerPHPLocation(server); handler != nil {
+				handler.GetBlock().UpdateDirective("fastcgi_pass", []string{site.Proxy})
+			} else {
 				server.UpdatePHPProxy([]string{site.Proxy}, "")
 			}
 		} else {
 			server.RemoveDirective("location", []string{"~", "[^/]\\.php(/|$)"})
 		}
-		config.FilePath = configPath
-		configs = append(configs, config)
-		oldContents[configPath] = content
-	}
+		if hasAuthRules {
+			if _, err := ensurePathAuthInclude(server, site.Alias); err != nil {
+				return pathAuthConfigError(err)
+			}
+		}
+		if after := nginx.DumpConfig(config, nginx.IndentedStyle); before != after {
+			changes = append(changes, pathAuthFileChange{path: configPath, before: content, after: []byte(after)})
+		}
 
-	indexPath := path.Join(GetSitePath(website, SiteIndexDir), "index.html")
-	indexContent := nginx_conf.Index
-	if req.RuntimeID > 0 {
-		indexPath = path.Join(GetSitePath(website, SiteIndexDir), "index.php")
-		indexContent = nginx_conf.IndexPHP
-	}
-	if !fileOp.Stat(indexPath) {
-		_ = fileOp.WriteFile(indexPath, strings.NewReader(string(indexContent)), constant.FilePerm)
 	}
 
 	nginxInstall, err := getAppInstallByKey(constant.AppOpenresty)
@@ -1492,25 +1685,10 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 	if err = tx.Error; err != nil {
 		return err
 	}
-	written := 0
-	reloadAttempted := false
 	defer func() {
-		if err == nil {
-			return
-		}
-		if rollbackErr := tx.Rollback().Error; rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
-			err = errors.Join(err, rollbackErr)
-		}
-		for _, config := range configs[:written] {
-			if restoreErr := fileOp.WriteFile(config.FilePath, strings.NewReader(string(oldContents[config.FilePath])), constant.FilePerm); restoreErr != nil {
-				err = errors.Join(err, fmt.Errorf("restore %s: %w", config.FilePath, restoreErr))
-			}
-		}
-		if reloadAttempted {
-			if checkErr := opNginx(nginxInstall.ContainerName, constant.NginxCheck); checkErr != nil {
-				err = errors.Join(err, fmt.Errorf("check restored nginx configuration: %w", checkErr))
-			} else if reloadErr := opNginx(nginxInstall.ContainerName, constant.NginxReload); reloadErr != nil {
-				err = errors.Join(err, fmt.Errorf("reload restored nginx configuration: %w", reloadErr))
+		if err != nil {
+			if rollbackErr := tx.Rollback().Error; rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
+				err = errors.Join(err, rollbackErr)
 			}
 		}
 	}()
@@ -1519,20 +1697,41 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 			return err
 		}
 	}
-	for _, config := range configs {
-		written++
-		if err = nginx.WriteConfig(config, nginx.IndentedStyle); err != nil {
-			return err
+	if err = applyPathAuthFilesAndCommit(changes, func(op string) error {
+		return opNginx(nginxInstall.ContainerName, op)
+	}, func() error { return tx.Commit().Error }); err != nil {
+		return err
+	}
+	if req.CreateIndexFile {
+		createSwitchDefaultIndexFile(fileOp, GetSitePath(website, SiteIndexDir), req.RuntimeID > 0, w.GetDefaultHtml)
+	}
+	return nil
+}
+
+func createSwitchDefaultIndexFile(
+	fileOp files.FileOp,
+	indexDir string,
+	toPHP bool,
+	getDefaultHtml func(string) (*response.WebsiteHtmlRes, error),
+) {
+	indexPath := path.Join(indexDir, "index.html")
+	resourceType := "index"
+	fallbackContent := string(nginx_conf.Index)
+	if toPHP {
+		indexPath = path.Join(indexDir, "index.php")
+		resourceType = "php"
+		fallbackContent = string(nginx_conf.IndexPHP)
+	}
+	if fileOp.Stat(indexPath) {
+		return
+	}
+	indexContent := fallbackContent
+	if getDefaultHtml != nil {
+		if res, htmlErr := getDefaultHtml(resourceType); htmlErr == nil && res != nil && res.Content != "" {
+			indexContent = res.Content
 		}
 	}
-	if err = opNginx(nginxInstall.ContainerName, constant.NginxCheck); err != nil {
-		return err
-	}
-	reloadAttempted = true
-	if err = opNginx(nginxInstall.ContainerName, constant.NginxReload); err != nil {
-		return err
-	}
-	return tx.Commit().Error
+	_ = fileOp.WriteFile(indexPath, strings.NewReader(indexContent), constant.FilePerm)
 }
 
 func (w WebsiteService) UpdateSiteDir(req request.WebsiteUpdateDir) error {
@@ -2625,4 +2824,66 @@ func (w WebsiteService) UpdateStream(req request.StreamUpdate) error {
 	}
 	website.StreamPorts = req.StreamConfig.StreamPorts
 	return websiteRepo.Save(context.Background(), &website)
+}
+
+func (w WebsiteService) BatchChangePHPVersion(req request.WebsiteBatchPHPVersionReq) ([]response.WebsiteBatchPHPVersionResult, error) {
+	target, err := runtimeRepo.GetFirst(context.Background(), repo.WithByID(req.RuntimeID))
+	if err != nil {
+		return nil, err
+	}
+	if target.Type != constant.RuntimePHP {
+		return nil, fmt.Errorf("target runtime must be PHP")
+	}
+	if target.Resource == constant.ResourceLocal {
+		return nil, buserr.New("ErrPHPResource")
+	}
+	results := make([]response.WebsiteBatchPHPVersionResult, 0, len(req.IDs))
+	seen := make(map[uint]bool)
+	for _, id := range req.IDs {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		result := response.WebsiteBatchPHPVersionResult{ID: id, Status: "failed"}
+		website, err := websiteRepo.GetFirst(repo.WithByID(id))
+		if err != nil {
+			result.Message = err.Error()
+			results = append(results, result)
+			continue
+		}
+		result.Domain = website.PrimaryDomain
+		if website.Type == constant.Static {
+			if err := w.ChangePHPVersion(request.WebsitePHPVersionReq{WebsiteID: id, RuntimeID: req.RuntimeID, CreateIndexFile: req.CreateIndexFile}); err != nil {
+				result.Message = err.Error()
+			} else {
+				result.Status = "success"
+			}
+		} else if website.Type != constant.Runtime {
+			result.Status = "skipped"
+			result.Message = "notPHP"
+		} else {
+			runtime, lookupErr := runtimeRepo.GetFirst(context.Background(), repo.WithByID(website.RuntimeID))
+			switch {
+			case lookupErr != nil:
+				result.Message = lookupErr.Error()
+			case runtime.Type != constant.RuntimePHP:
+				result.Status = "skipped"
+				result.Message = "notPHP"
+			case runtime.Resource == constant.ResourceLocal:
+				result.Status = "skipped"
+				result.Message = "localPHP"
+			case website.RuntimeID == req.RuntimeID:
+				result.Status = "skipped"
+				result.Message = "samePHP"
+			default:
+				if err := w.ChangePHPVersion(request.WebsitePHPVersionReq{WebsiteID: id, RuntimeID: req.RuntimeID}); err != nil {
+					result.Message = err.Error()
+				} else {
+					result.Status = "success"
+				}
+			}
+		}
+		results = append(results, result)
+	}
+	return results, nil
 }

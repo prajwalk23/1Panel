@@ -8,7 +8,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/http/httptest"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -66,7 +65,8 @@ func TestAppStoreIndexUsesCacheUntilRevisionChanges(t *testing.T) {
 				t.Fatal(err)
 			}
 			var versionCalls, zipCalls atomic.Int32
-			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// fork: TLS stays verified, see app_store_tls_fork_test.go
+			server := newAppStoreTestServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch {
 				case strings.HasSuffix(r.URL.Path, "1panel.json.version.txt"):
 					versionCalls.Add(1)
@@ -85,7 +85,6 @@ func TestAppStoreIndexUsesCacheUntilRevisionChanges(t *testing.T) {
 			}))
 			t.Cleanup(server.Close)
 			transport := server.Client().Transport.(*http.Transport).Clone()
-			transport.TLSClientConfig.InsecureSkipVerify = true
 			transport.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
 				return (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
 			}

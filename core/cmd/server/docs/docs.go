@@ -314,7 +314,7 @@ const docTemplate = `{
 						"Timestamp": []
 					}
 				],
-				"summary": "Update model service model",
+				"summary": "Update model service models",
 				"tags": [
 					"AI"
 				]
@@ -5755,6 +5755,15 @@ const docTemplate = `{
 						"name": "appInstallId",
 						"required": true,
 						"type": "integer"
+					},
+					{
+						"description": "Use upgrade to preview the current Compose without an editable parameter form",
+						"enum": [
+							"upgrade"
+						],
+						"in": "query",
+						"name": "view",
+						"type": "string"
 					}
 				],
 				"responses": {
@@ -7355,7 +7364,7 @@ const docTemplate = `{
 						"name": "request",
 						"required": true,
 						"schema": {
-							"$ref": "#/definitions/dto.SearchWithPage"
+							"$ref": "#/definitions/dto.PageCompose"
 						}
 					}
 				],
@@ -18894,6 +18903,44 @@ const docTemplate = `{
 					}
 				],
 				"summary": "Get file share QR code image",
+				"tags": [
+					"File"
+				]
+			}
+		},
+		"/files/share/resolve": {
+			"post": {
+				"consumes": [
+					"application/json"
+				],
+				"parameters": [
+					{
+						"description": "request",
+						"in": "body",
+						"name": "request",
+						"required": true,
+						"schema": {
+							"$ref": "#/definitions/dto.FilePath"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"schema": {
+							"$ref": "#/definitions/response.FileShareTarget"
+						}
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					},
+					{
+						"Timestamp": []
+					}
+				],
+				"summary": "Preview the target path for a file share",
 				"tags": [
 					"File"
 				]
@@ -33767,6 +33814,9 @@ const docTemplate = `{
 		},
 		"dto.AgentAccountCreateReq": {
 			"properties": {
+				"accountType": {
+					"type": "string"
+				},
 				"apiKey": {
 					"type": "string"
 				},
@@ -33825,6 +33875,9 @@ const docTemplate = `{
 		},
 		"dto.AgentAccountInfo": {
 			"properties": {
+				"accountType": {
+					"type": "string"
+				},
 				"apiKey": {
 					"type": "string"
 				},
@@ -33870,8 +33923,18 @@ const docTemplate = `{
 				"rememberApiKey": {
 					"type": "boolean"
 				},
+				"validateAvailability": {
+					"type": "boolean"
+				},
 				"verified": {
 					"type": "boolean"
+				},
+				"verifiedAt": {
+					"format": "date-time",
+					"type": "string"
+				},
+				"verifyError": {
+					"type": "string"
 				},
 				"verifyModel": {
 					"type": "string"
@@ -33925,25 +33988,33 @@ const docTemplate = `{
 		},
 		"dto.AgentAccountModelDiscoverReq": {
 			"properties": {
+				"accountId": {
+					"description": "Existing account ID. When provided, connection settings are loaded from the saved account.",
+					"type": "integer"
+				},
+				"accountType": {
+					"type": "string"
+				},
 				"apiKey": {
+					"description": "Required when accountId is not provided.",
 					"type": "string"
 				},
 				"apiType": {
+					"description": "Required when accountId is not provided.",
+					"type": "string"
+				},
+				"authMode": {
 					"type": "string"
 				},
 				"baseURL": {
+					"description": "Required when accountId is not provided.",
 					"type": "string"
 				},
 				"provider": {
+					"description": "Required when accountId is not provided.",
 					"type": "string"
 				}
 			},
-			"required": [
-				"apiKey",
-				"apiType",
-				"baseURL",
-				"provider"
-			],
 			"type": "object"
 		},
 		"dto.AgentAccountModelReq": {
@@ -33962,18 +34033,31 @@ const docTemplate = `{
 				"accountId": {
 					"type": "integer"
 				},
-				"model": {
-					"$ref": "#/definitions/dto.AgentAccountModel"
+				"models": {
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"$ref": "#/definitions/dto.AgentAccountModel"
+					}
+				},
+				"verifyModel": {
+					"type": "string"
 				}
 			},
 			"required": [
 				"accountId",
-				"model"
+				"models"
 			],
 			"type": "object"
 		},
 		"dto.AgentAccountProviderCountReq": {
 			"properties": {
+				"excludeCodingPlanProviders": {
+					"items": {
+						"type": "string"
+					},
+					"type": "array"
+				},
 				"providers": {
 					"items": {
 						"type": "string"
@@ -33985,6 +34069,12 @@ const docTemplate = `{
 		},
 		"dto.AgentAccountSearch": {
 			"properties": {
+				"excludeCodingPlanProviders": {
+					"items": {
+						"type": "string"
+					},
+					"type": "array"
+				},
 				"apiType": {
 					"type": "string"
 				},
@@ -34012,6 +34102,9 @@ const docTemplate = `{
 		},
 		"dto.AgentAccountUpdateReq": {
 			"properties": {
+				"accountType": {
+					"type": "string"
+				},
 				"apiKey": {
 					"type": "string"
 				},
@@ -34026,6 +34119,12 @@ const docTemplate = `{
 				},
 				"id": {
 					"type": "integer"
+				},
+				"models": {
+					"items": {
+						"$ref": "#/definitions/dto.AgentAccountModel"
+					},
+					"type": "array"
 				},
 				"name": {
 					"type": "string"
@@ -43929,6 +44028,33 @@ const docTemplate = `{
 			},
 			"type": "object"
 		},
+		"dto.PageCompose": {
+			"properties": {
+				"excludeAppStore": {
+					"type": "boolean"
+				},
+				"info": {
+					"type": "string"
+				},
+				"order": {
+					"type": "string"
+				},
+				"orderBy": {
+					"type": "string"
+				},
+				"page": {
+					"type": "integer"
+				},
+				"pageSize": {
+					"type": "integer"
+				}
+			},
+			"required": [
+				"page",
+				"pageSize"
+			],
+			"type": "object"
+		},
 		"dto.PageContainer": {
 			"properties": {
 				"excludeAppStore": {
@@ -44444,8 +44570,28 @@ const docTemplate = `{
 			},
 			"type": "object"
 		},
+		"dto.ProviderAccountTypeInfo": {
+			"properties": {
+				"apiTypes": {
+					"items": {
+						"$ref": "#/definitions/dto.ProviderAPIInfo"
+					},
+					"type": "array"
+				},
+				"key": {
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
 		"dto.ProviderInfo": {
 			"properties": {
+				"accountTypes": {
+					"items": {
+						"$ref": "#/definitions/dto.ProviderAccountTypeInfo"
+					},
+					"type": "array"
+				},
 				"apiTypes": {
 					"items": {
 						"$ref": "#/definitions/dto.ProviderAPIInfo"
@@ -49578,6 +49724,11 @@ const docTemplate = `{
 				"dst": {
 					"type": "string"
 				},
+				"overwrite": {
+					"default": true,
+					"description": "Overwrite existing entries; defaults to true when omitted. False preserves existing entries and merges directories.",
+					"type": "boolean"
+				},
 				"path": {
 					"type": "string"
 				},
@@ -50028,6 +50179,10 @@ const docTemplate = `{
 		},
 		"request.FileShareCreate": {
 			"properties": {
+				"confirmedTargetPath": {
+					"description": "Required when the target preview returns a nonempty target path.",
+					"type": "string"
+				},
 				"expireMinutes": {
 					"maximum": 10080,
 					"minimum": 0,
@@ -52899,7 +53054,7 @@ const docTemplate = `{
 						"createdAt",
 						"expire_date",
 						"created_at",
-						"favorite"
+						"sort_order"
 					],
 					"type": "string"
 				},
@@ -53147,6 +53302,9 @@ const docTemplate = `{
 				},
 				"cpuQuota": {
 					"type": "number"
+				},
+				"currentTemplateUnavailable": {
+					"type": "boolean"
 				},
 				"dockerCompose": {
 					"type": "string"
@@ -54081,6 +54239,9 @@ const docTemplate = `{
 				},
 				"permanent": {
 					"type": "boolean"
+				},
+				"targetPath": {
+					"type": "string"
 				}
 			},
 			"type": "object"
@@ -54098,6 +54259,14 @@ const docTemplate = `{
 				},
 				"permanent": {
 					"type": "boolean"
+				}
+			},
+			"type": "object"
+		},
+		"response.FileShareTarget": {
+			"properties": {
+				"targetPath": {
+					"type": "string"
 				}
 			},
 			"type": "object"

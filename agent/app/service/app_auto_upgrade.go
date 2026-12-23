@@ -113,7 +113,7 @@ func defaultAutoUpgradeOps() autoUpgradeOps {
 			return (&AppInstallService{}).GetUpdateVersions(request.AppUpdateVersion{AppInstallID: install.ID, LoadCompose: &loadCompose})
 		},
 		upgrade: func(req request.AppInstallUpgrade) (<-chan appUpgradeOutcome, error) {
-			return startAppUpgrade(req, true)
+			return startAppUpgrade(context.Background(), req, nil, true)
 		},
 		notify: pushAppAutoUpgradeAlert,
 		now:    time.Now,
