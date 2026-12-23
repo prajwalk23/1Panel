@@ -7,99 +7,6 @@
 		"beforeFunctions": [],
 		"formatEN": "update Ollama bind domain [domain]"
 	},
-	"/xpack/model/downloader/featured/sync/status": {
-		"bodyKeys": [
-			"value"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update featured model automatic synchronization [value]"
-	},
-	"/xpack/model/downloader/hf/download": {
-		"bodyKeys": [
-			"repoID",
-			"revision"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "download Hugging Face model [repoID]"
-	},
-	"/xpack/model/downloader/local/delete": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete local model [name]"
-	},
-	"/xpack/model/downloader/modelscope/download": {
-		"bodyKeys": [
-			"repoID",
-			"revision"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "download ModelScope model [repoID]"
-	},
-	"/xpack/model/downloader/settings": {
-		"bodyKeys": [
-			"modelDir"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update model downloader settings [modelDir]"
-	},
-	"/xpack/model/downloader/tasks/cancel": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "model_download_tasks",
-				"output_column": "repo_id",
-				"output_value": "repoID"
-			}
-		],
-		"formatEN": "cancel model download task [repoID]"
-	},
-	"/xpack/model/downloader/tasks/remove": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "model_download_tasks",
-				"output_column": "repo_id",
-				"output_value": "repoID"
-			}
-		],
-		"formatEN": "remove model download task [repoID]"
-	},
-	"/xpack/model/downloader/tasks/retry": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "model_download_tasks",
-				"output_column": "repo_id",
-				"output_value": "repoID"
-			}
-		],
-		"formatEN": "retry model download task [repoID]"
-	},
 	"/ai/ollama/close": {
 		"bodyKeys": [
 			"name"
@@ -215,6 +122,22 @@
 		"paramKeys": [],
 		"beforeFunctions": [],
 		"formatEN": "Install app [name]"
+	},
+	"/apps/installed/autoupgrade": {
+		"bodyKeys": [
+			"enable",
+			"time",
+			"policy"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Update app auto update, enable [enable] time [time] policy [policy]"
+	},
+	"/apps/installed/autoupgrade/run": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Run app auto update now"
 	},
 	"/apps/installed/config/update": {
 		"bodyKeys": [
@@ -899,725 +822,6 @@
 		"beforeFunctions": [],
 		"formatEN": "upload quick commands with csv"
 	},
-	"/core/enterprise/agents/batch-install": {
-		"bodyKeys": [
-			"nodeIDs",
-			"agentType",
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "batch install agent [agentType] to nodes [nodeIDs]"
-	},
-	"/core/enterprise/agents/batch-operate": {
-		"bodyKeys": [
-			"nodeIDs",
-			"agentType",
-			"operate"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "batch operate agent [agentType] [operate]"
-	},
-	"/core/enterprise/agents/batch-skill-install": {
-		"bodyKeys": [
-			"nodeIDs",
-			"agentType",
-			"skillID"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "batch install agent skill [skillID] to [agentType]"
-	},
-	"/core/enterprise/agents/batch-upgrade": {
-		"bodyKeys": [
-			"nodeIDs",
-			"agentType",
-			"targetVersion"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "batch upgrade agent [agentType] to [targetVersion]"
-	},
-	"/core/enterprise/ai-benchmark/tasks": {
-		"bodyKeys": [
-			"model"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create AI benchmark [model]"
-	},
-	"/core/enterprise/ai-benchmark/tasks/:id/cancel": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "cancel AI benchmark"
-	},
-	"/core/enterprise/ai-benchmark/tasks/delete": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete AI benchmark [id]"
-	},
-	"/core/enterprise/ai-proxy/api-keys/create": {
-		"bodyKeys": [
-			"groupId"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "groupId",
-				"isList": false,
-				"db": "ai_proxy_user_groups",
-				"output_column": "name",
-				"output_value": "groupName"
-			}
-		],
-		"formatEN": "create AI proxy API key group [groupName]"
-	},
-	"/core/enterprise/ai-proxy/api-keys/delete": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete AI proxy API key"
-	},
-	"/core/enterprise/ai-proxy/api-keys/reactivate": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "reactivate AI proxy API key"
-	},
-	"/core/enterprise/ai-proxy/api-keys/reveal": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "reveal AI proxy API key"
-	},
-	"/core/enterprise/ai-proxy/api-keys/token/reset": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "reset AI proxy API key token"
-	},
-	"/core/enterprise/ai-proxy/api-keys/update": {
-		"bodyKeys": [
-			"groupId"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "groupId",
-				"isList": false,
-				"db": "ai_proxy_user_groups",
-				"output_column": "name",
-				"output_value": "groupName"
-			}
-		],
-		"formatEN": "update AI proxy API key group [groupName]"
-	},
-	"/core/enterprise/ai-proxy/backends/delete": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete AI proxy backend"
-	},
-	"/core/enterprise/ai-proxy/backends/import": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "import AI proxy backend account"
-	},
-	"/core/enterprise/ai-proxy/backends/status": {
-		"bodyKeys": [
-			"enabled"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update AI proxy backend status [enabled]"
-	},
-	"/core/enterprise/ai-proxy/backends/update": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update AI proxy backend"
-	},
-	"/core/enterprise/ai-proxy/content/groups/create": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create AI proxy sensitive group [name]"
-	},
-	"/core/enterprise/ai-proxy/content/groups/delete": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "ai_proxy_sensitive_groups",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete AI proxy sensitive group [name]"
-	},
-	"/core/enterprise/ai-proxy/content/groups/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update AI proxy sensitive group [name]"
-	},
-	"/core/enterprise/ai-proxy/content/settings/update": {
-		"bodyKeys": [
-			"enabled"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update AI proxy content audit settings [enabled]"
-	},
-	"/core/enterprise/ai-proxy/content/words/create": {
-		"bodyKeys": [
-			"groupId"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "groupId",
-				"isList": false,
-				"db": "ai_proxy_sensitive_groups",
-				"output_column": "name",
-				"output_value": "groupName"
-			}
-		],
-		"formatEN": "create AI proxy sensitive word, group [groupName]"
-	},
-	"/core/enterprise/ai-proxy/content/words/delete": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "ai_proxy_sensitive_words",
-				"output_column": "word",
-				"output_value": "word"
-			}
-		],
-		"formatEN": "delete AI proxy sensitive word [word]"
-	},
-	"/core/enterprise/ai-proxy/content/words/import": {
-		"bodyKeys": [
-			"groupId"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "groupId",
-				"isList": false,
-				"db": "ai_proxy_sensitive_groups",
-				"output_column": "name",
-				"output_value": "groupName"
-			}
-		],
-		"formatEN": "import AI proxy sensitive words, group [groupName]"
-	},
-	"/core/enterprise/ai-proxy/content/words/update": {
-		"bodyKeys": [
-			"id",
-			"groupId"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "ai_proxy_sensitive_words",
-				"output_column": "word",
-				"output_value": "word"
-			},
-			{
-				"input_column": "id",
-				"input_value": "groupId",
-				"isList": false,
-				"db": "ai_proxy_sensitive_groups",
-				"output_column": "name",
-				"output_value": "groupName"
-			}
-		],
-		"formatEN": "update AI proxy sensitive word [word] group [groupName]"
-	},
-	"/core/enterprise/ai-proxy/groups/create": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create AI proxy group [name]"
-	},
-	"/core/enterprise/ai-proxy/groups/delete": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "ai_proxy_user_groups",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete AI proxy group [name]"
-	},
-	"/core/enterprise/ai-proxy/groups/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update AI proxy group [name]"
-	},
-	"/core/enterprise/ai-proxy/model-groups/create": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create AI proxy model group [name]"
-	},
-	"/core/enterprise/ai-proxy/model-groups/delete": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete AI proxy model group [id]"
-	},
-	"/core/enterprise/ai-proxy/model-groups/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update AI proxy model group [name]"
-	},
-	"/core/enterprise/ai-proxy/service/operate": {
-		"bodyKeys": [
-			"operate"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "operate AI proxy service [operate]"
-	},
-	"/core/enterprise/ai-proxy/settings/logs/clear": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "clear AI proxy logs"
-	},
-	"/core/enterprise/ai-proxy/settings/update": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update AI proxy settings"
-	},
-	"/core/enterprise/ai-proxy/smart-route/policy/update": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update AI proxy smart route policy"
-	},
-	"/core/enterprise/ai-proxy/smart-route/samples/create": {
-		"bodyKeys": [
-			"type",
-			"label"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create AI proxy smart route sample [type] [label]"
-	},
-	"/core/enterprise/ai-proxy/smart-route/samples/delete": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete AI proxy smart route sample [id]"
-	},
-	"/core/enterprise/ai-proxy/smart-route/samples/rebuild": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "rebuild AI proxy smart route sample vectors"
-	},
-	"/core/enterprise/ai-proxy/smart-route/samples/update": {
-		"bodyKeys": [
-			"id",
-			"type",
-			"label"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update AI proxy smart route sample [id] [type] [label]"
-	},
-	"/core/enterprise/auth-sources/ldap/setting": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update LDAP authentication settings"
-	},
-	"/core/enterprise/auth-sources/ldap/sync/run": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "manually synchronize LDAP users"
-	},
-	"/core/enterprise/auth-sources/ldap/sync/setting": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update LDAP synchronization settings"
-	},
-	"/core/enterprise/auth-sources/ldap/test-connection": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "test LDAP connection"
-	},
-	"/core/enterprise/auth-sources/ldap/test-login": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "test LDAP user login"
-	},
-	"/core/enterprise/auth-sources/ldap/users/import": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "import LDAP users"
-	},
-	"/core/enterprise/auth-sources/oidc/setting": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update OIDC authentication settings"
-	},
-	"/core/enterprise/auth-sources/oidc/test-configuration": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "test OIDC connection"
-	},
-	"/core/enterprise/auth-sources/oidc/test-login/begin": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "start OIDC test login"
-	},
-	"/core/enterprise/auth-sources/saml2/setting": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update SAML2 authentication settings"
-	},
-	"/core/enterprise/auth-sources/saml2/test-configuration": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "test SAML2 connection"
-	},
-	"/core/enterprise/auth-sources/saml2/test-login/begin": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "start SAML2 test login"
-	},
-	"/core/enterprise/licenses/community-restore": {
-		"bodyKeys": [
-			"mode"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "restore Community Edition"
-	},
-	"/core/enterprise/licenses/upload": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "upload license"
-	},
-	"/core/enterprise/roles": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create role [name]"
-	},
-	"/core/enterprise/roles/delete": {
-		"bodyKeys": [
-			"ids"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "ids",
-				"isList": true,
-				"db": "roles",
-				"output_column": "name",
-				"output_value": "names"
-			}
-		],
-		"formatEN": "delete role [names]"
-	},
-	"/core/enterprise/roles/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update role [name]"
-	},
-	"/core/enterprise/settings/footer/reset": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "reset Enterprise footer link settings"
-	},
-	"/core/enterprise/settings/footer/update": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update Enterprise footer link settings"
-	},
-	"/core/enterprise/skills-hub/delete": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "skill_hub_items",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete Skills Hub skill [name]"
-	},
-	"/core/enterprise/skills-hub/download": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "skill_hub_items",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "download Skills Hub skill [name]"
-	},
-	"/core/enterprise/skills-hub/import": {
-		"bodyKeys": [
-			"type",
-			"version",
-			"repoURL",
-			"packageURL"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "import Skills Hub skill version [version]"
-	},
-	"/core/enterprise/skills-hub/status": {
-		"bodyKeys": [
-			"id",
-			"operate"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "skill_hub_items",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "update Skills Hub skill [name] status [operate]"
-	},
-	"/core/enterprise/skills-hub/targets/create": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create Skills Hub install target [name]"
-	},
-	"/core/enterprise/skills-hub/targets/delete": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "skill_hub_install_targets",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete Skills Hub install target [name]"
-	},
-	"/core/enterprise/skills-hub/targets/install": {
-		"bodyKeys": [
-			"skillID",
-			"targetIDs"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "skillID",
-				"isList": false,
-				"db": "skill_hub_items",
-				"output_column": "name",
-				"output_value": "skillName"
-			},
-			{
-				"input_column": "id",
-				"input_value": "targetIDs",
-				"isList": true,
-				"db": "skill_hub_install_targets",
-				"output_column": "name",
-				"output_value": "targetNames"
-			}
-		],
-		"formatEN": "install Skills Hub skill [skillName] to targets [targetNames]"
-	},
-	"/core/enterprise/skills-hub/targets/status": {
-		"bodyKeys": [
-			"id",
-			"enabled"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "skill_hub_install_targets",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "update Skills Hub install target [name] status [enabled]"
-	},
-	"/core/enterprise/skills-hub/targets/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update Skills Hub install target [name]"
-	},
-	"/core/enterprise/skills-hub/upload": {
-		"bodyKeys": [
-			"version"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "upload Skills Hub package version [version]"
-	},
-	"/core/enterprise/users": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "add user [name]"
-	},
-	"/core/enterprise/users/api/update": {
-		"bodyKeys": [
-			"id",
-			"ipWhiteList",
-			"apiTrustedProxies"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "users",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "update user [name] api config =\u003e IP Allowlist: [ipWhiteList], API Trusted Proxies: [apiTrustedProxies]"
-	},
-	"/core/enterprise/users/del": {
-		"bodyKeys": [
-			"ids"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "ids",
-				"isList": true,
-				"db": "users",
-				"output_column": "name",
-				"output_value": "names"
-			}
-		],
-		"formatEN": "delete user [names]"
-	},
-	"/core/enterprise/users/info/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update user [name] auth info"
-	},
-	"/core/enterprise/users/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update user [name]"
-	},
 	"/core/groups": {
 		"bodyKeys": [
 			"name",
@@ -1660,48 +864,6 @@
 		"paramKeys": [],
 		"beforeFunctions": [],
 		"formatEN": "update group [name][type]"
-	},
-	"/core/licenses/bind": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "bind license"
-	},
-	"/core/licenses/bind/free": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "change bind of free node for license"
-	},
-	"/core/licenses/del": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete license"
-	},
-	"/core/licenses/sync": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "sync license info"
-	},
-	"/core/licenses/unbind": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "unbind license"
-	},
-	"/core/licenses/update": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "change license"
-	},
-	"/core/licenses/upload": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "import license"
 	},
 	"/core/logs/clean": {
 		"bodyKeys": [
@@ -1774,6 +936,38 @@
 		"beforeFunctions": [],
 		"formatEN": "update dashboard memo"
 	},
+	"/core/settings/memo-lock/disable": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "disable dashboard memo protection"
+	},
+	"/core/settings/memo-lock/enable": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "enable dashboard memo protection"
+	},
+	"/core/settings/memo-lock/reset": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "reset protected dashboard memo"
+	},
+	"/core/settings/memo-lock/save": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "update dashboard memo"
+	},
+	"/core/settings/memory-limit": {
+		"bodyKeys": [
+			"limitMiB"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "update panel memory limit [limitMiB] MiB"
+	},
 	"/core/settings/menu/default": {
 		"bodyKeys": [],
 		"paramKeys": [],
@@ -1839,424 +1033,6 @@
 		"paramKeys": [],
 		"beforeFunctions": [],
 		"formatEN": "upgrade system =\u003e [version]"
-	},
-	"/core/xapp/appQRCode": {
-		"bodyKeys": [
-			"panelName",
-			"panelUrl"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "generate mobile app QR code [panelName]"
-	},
-	"/core/xapp/verifyQRCode": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "verify mobile app QR code"
-	},
-	"/core/xpack/alert/offline/sync": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "sync offline alert"
-	},
-	"/core/xpack/cluster": {
-		"bodyKeys": [
-			"clusterName",
-			"node",
-			"app"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create cluster [clusterName]"
-	},
-	"/core/xpack/cluster/node": {
-		"bodyKeys": [
-			"clusterID",
-			"node",
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "clusterID",
-				"isList": false,
-				"db": "clusters",
-				"output_column": "name",
-				"output_value": "clusterName"
-			}
-		],
-		"formatEN": "add node [node] to cluster [clusterName]"
-	},
-	"/core/xpack/cluster/node/delete": {
-		"bodyKeys": [
-			"clusterID",
-			"clusterNodeID"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "clusterID",
-				"isList": false,
-				"db": "clusters",
-				"output_column": "name",
-				"output_value": "clusterName"
-			}
-		],
-		"formatEN": "delete node [clusterNodeID] from cluster [clusterName]"
-	},
-	"/core/xpack/exchange/file": {
-		"bodyKeys": [
-			"sourceNode",
-			"targetNode",
-			"sourcePath",
-			"targetPath"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "exchange file [sourcePath] to [targetPath]"
-	},
-	"/core/xpack/exchange/image": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "sync images"
-	},
-	"/core/xpack/nodes": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "add node [name]"
-	},
-	"/core/xpack/nodes/backup": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "backup master data"
-	},
-	"/core/xpack/nodes/backup/clean": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "clean master backup records"
-	},
-	"/core/xpack/nodes/backup/update": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update master backup setting"
-	},
-	"/core/xpack/nodes/del": {
-		"bodyKeys": [
-			"ids"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "ids",
-				"isList": true,
-				"db": "nodes",
-				"output_column": "name",
-				"output_value": "names"
-			}
-		],
-		"formatEN": "delete node [names]"
-	},
-	"/core/xpack/nodes/favorite": {
-		"bodyKeys": [
-			"id",
-			"isFavorite"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "nodes",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "update node [name] favorite [isFavorite]"
-	},
-	"/core/xpack/nodes/fix": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "nodes",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "fix node [name]"
-	},
-	"/core/xpack/nodes/health/setting": {
-		"bodyKeys": [
-			"interval",
-			"autoCheckFailedNodes",
-			"loadFailedResources"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update node health check setting"
-	},
-	"/core/xpack/nodes/reinstall": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "nodes",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "reinstall node [name]"
-	},
-	"/core/xpack/nodes/restart": {
-		"bodyKeys": [
-			"id",
-			"restartService"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "nodes",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "restart node [name] service [restartService]"
-	},
-	"/core/xpack/nodes/rollback": {
-		"bodyKeys": [
-			"nodeID"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "nodeID",
-				"isList": false,
-				"db": "nodes",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "rollback node [name]"
-	},
-	"/core/xpack/nodes/simple": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "add node [name]"
-	},
-	"/core/xpack/nodes/simple/del": {
-		"bodyKeys": [
-			"ids"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "ids",
-				"isList": true,
-				"db": "simple_nodes",
-				"output_column": "name",
-				"output_value": "names"
-			}
-		],
-		"formatEN": "delete node [names]"
-	},
-	"/core/xpack/nodes/simple/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update node [name]"
-	},
-	"/core/xpack/nodes/simple/update/base": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update base info for node [name]"
-	},
-	"/core/xpack/nodes/sync": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "nodes",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "sync node [name]"
-	},
-	"/core/xpack/nodes/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update node [name]"
-	},
-	"/core/xpack/nodes/update/base": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update base info for node [name]"
-	},
-	"/core/xpack/nodes/update/proxy": {
-		"bodyKeys": [
-			"id",
-			"enable"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "nodes",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "update node [name] proxy setting [enable]"
-	},
-	"/core/xpack/nodes/upgrade": {
-		"bodyKeys": [
-			"ids"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "ids",
-				"isList": true,
-				"db": "nodes",
-				"output_column": "name",
-				"output_value": "names"
-			}
-		],
-		"formatEN": "upgrade node [names]"
-	},
-	"/core/xpack/nodes/upgrade/auto": {
-		"bodyKeys": [
-			"nodes"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update node auto upgrade setting"
-	},
-	"/core/xpack/nodes/upgrade/clean": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "clean node upgrade package"
-	},
-	"/core/xpack/nodes/upgrade/log/del": {
-		"bodyKeys": [
-			"nodeID"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "nodeID",
-				"isList": false,
-				"db": "nodes",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete node upgrade log [name]"
-	},
-	"/core/xpack/settings/app/custom": {
-		"bodyKeys": [
-			"status",
-			"appStoreUrl",
-			"appStoreType"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update custom app config [status]"
-	},
-	"/core/xpack/settings/app/image-prefix": {
-		"bodyKeys": [
-			"imagePrefix"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update app image prefix [imagePrefix]"
-	},
-	"/core/xpack/settings/reset": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "reset xpack settings"
-	},
-	"/core/xpack/settings/update": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update xpack settings"
-	},
-	"/core/xpack/settings/update/item": {
-		"bodyKeys": [
-			"key",
-			"value"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update xpack setting [key]"
-	},
-	"/core/xpack/sync/app": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "sync app"
-	},
-	"/core/xpack/sync/ssl": {
-		"bodyKeys": [
-			"primaryDomain"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "sync SSL certificate [primaryDomain]"
 	},
 	"/cronjobs": {
 		"bodyKeys": [
@@ -2369,30 +1145,6 @@
 			}
 		],
 		"formatEN": "update cronjob [name]"
-	},
-	"/custom/app/config": {
-		"bodyKeys": [
-			"status",
-			"appStoreUrl",
-			"appStoreType"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update custom app config [status]"
-	},
-	"/custom/app/image-prefix": {
-		"bodyKeys": [
-			"imagePrefix"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update app image prefix [imagePrefix]"
-	},
-	"/custom/app/sync": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "sync custom app store"
 	},
 	"/dashboard/app/launcher/show": {
 		"bodyKeys": [
@@ -2673,6 +1425,26 @@
 		],
 		"formatEN": "The description of the postgresql database [name] is modified =\u003e [description]"
 	},
+	"/databases/pg/grants": {
+		"bodyKeys": [
+			"database",
+			"username",
+			"name"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "bind PostgreSQL instance [database] database [name] user [username]"
+	},
+	"/databases/pg/grants/del": {
+		"bodyKeys": [
+			"database",
+			"username",
+			"name"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "revoke PostgreSQL instance [database] database [name] user [username] binding"
+	},
 	"/databases/pg/password": {
 		"bodyKeys": [
 			"id"
@@ -2698,6 +1470,51 @@
 		"paramKeys": [],
 		"beforeFunctions": [],
 		"formatEN": "Update [username] privileges of database [database]"
+	},
+	"/databases/pg/users": {
+		"bodyKeys": [
+			"database",
+			"username"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "create PostgreSQL instance [database] user [username]"
+	},
+	"/databases/pg/users/del": {
+		"bodyKeys": [
+			"database",
+			"username"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "delete PostgreSQL instance [database] user [username]"
+	},
+	"/databases/pg/users/password": {
+		"bodyKeys": [
+			"database",
+			"username"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "change PostgreSQL instance [database] user [username] password"
+	},
+	"/databases/pg/users/password/save": {
+		"bodyKeys": [
+			"database",
+			"username"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "save PostgreSQL instance [database] user [username] password locally"
+	},
+	"/databases/pg/users/update": {
+		"bodyKeys": [
+			"database",
+			"username"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "update PostgreSQL instance [database] user [username]"
 	},
 	"/databases/redis/conf/update": {
 		"bodyKeys": [],
@@ -3461,6 +2278,23 @@
 		],
 		"formatEN": "[domain] PHP conf update"
 	},
+	"/runtimes/php/extensions/import": {
+		"bodyKeys": [
+			"name"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Sync PHP extension template [name]"
+	},
+	"/runtimes/php/extensions/push": {
+		"bodyKeys": [
+			"sourceNode",
+			"targetNodes"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Push PHP extension template from [sourceNode] to [targetNodes]"
+	},
 	"/runtimes/php/update": {
 		"bodyKeys": [
 			"websiteId"
@@ -3985,14 +2819,6 @@
 		],
 		"formatEN": "Nginx conf update [domain]"
 	},
-	"/websites/error-pages/site": {
-		"bodyKeys": [
-			"useGlobal"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "Use global error pages for a website [useGlobal]"
-	},
 	"/websites/default/html/error-pages": {
 		"bodyKeys": [
 			"enable"
@@ -4111,6 +2937,36 @@
 		],
 		"formatEN": "Delete website dns [name]"
 	},
+	"/websites/dns/record": {
+		"bodyKeys": [
+			"zoneName",
+			"name",
+			"type"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Create dns record [name] [type] in [zoneName]"
+	},
+	"/websites/dns/record/del": {
+		"bodyKeys": [
+			"zoneName",
+			"name",
+			"type"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Delete dns record [name] [type] in [zoneName]"
+	},
+	"/websites/dns/record/update": {
+		"bodyKeys": [
+			"zoneName",
+			"name",
+			"type"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Update dns record [name] [type] in [zoneName]"
+	},
 	"/websites/dns/update": {
 		"bodyKeys": [
 			"name"
@@ -4160,6 +3016,22 @@
 			}
 		],
 		"formatEN": "Update domain [domain]"
+	},
+	"/websites/error-pages/site": {
+		"bodyKeys": [
+			"useGlobal"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Use global error pages for a website [useGlobal]"
+	},
+	"/websites/favorite": {
+		"bodyKeys": [
+			"favorite"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Update website favorite marker"
 	},
 	"/websites/group/change": {
 		"bodyKeys": [
@@ -4388,6 +3260,12 @@
 		],
 		"formatEN": "Nginx conf rewrite update [domain]"
 	},
+	"/websites/sort/update": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatEN": "Update website sort"
+	},
 	"/websites/ssl": {
 		"bodyKeys": [
 			"primaryDomain"
@@ -4570,734 +3448,5 @@
 		"paramKeys": [],
 		"beforeFunctions": [],
 		"formatEN": "Update website [primaryDomain]"
-	},
-	"/xpack/alert/logs/sync": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "sync SMS alert info [id]"
-	},
-	"/xpack/alert/logs/sync/all": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "sync all SMS alert info"
-	},
-	"/xpack/alert/offline/update": {
-		"bodyKeys": [
-			"id",
-			"type",
-			"licenseId"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update offline alert log [id]"
-	},
-	"/xpack/monitor/config/global": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update global config"
-	},
-	"/xpack/monitor/config/site/update": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update website config"
-	},
-	"/xpack/monitor/logs/clear": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "clear log"
-	},
-	"/xpack/tampers/del": {
-		"bodyKeys": [
-			"website",
-			"path",
-			"withDelete"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete tamper [website][path]"
-	},
-	"/xpack/tampers/template": {
-		"bodyKeys": [
-			"name",
-			"content"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "save tamper template info  [name] - [content]"
-	},
-	"/xpack/tampers/template/del": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "tampers",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete tamper template [name]"
-	},
-	"/xpack/tampers/update": {
-		"bodyKeys": [
-			"website",
-			"status",
-			"path"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update tamper info [website][path] =\u003e [status]"
-	},
-	"/xpack/vllm/command-template/create": {
-		"bodyKeys": [
-			"name",
-			"imageType"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create vLLM command template [name]"
-	},
-	"/xpack/vllm/command-template/delete": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "vllm_command_templates",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete vLLM command template [name]"
-	},
-	"/xpack/vllm/command-template/update": {
-		"bodyKeys": [
-			"id",
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update vLLM command template [name]"
-	},
-	"/xpack/vllm/create": {
-		"bodyKeys": [
-			"name",
-			"appVersion"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create vLLM [name]"
-	},
-	"/xpack/vllm/operate": {
-		"bodyKeys": [
-			"id",
-			"operate"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "vllms",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "operate vLLM [name] [operate]"
-	},
-	"/xpack/vllm/update": {
-		"bodyKeys": [
-			"id",
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update vLLM [name]"
-	},
-	"/vms": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create VM [name]"
-	},
-	"/vms/del": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "virtual_machines",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete VM [name]"
-	},
-	"/vms/disks/resize": {
-		"bodyKeys": [
-			"name",
-			"target",
-			"sizeGiB"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "expand VM [name] disk [target] to [sizeGiB] GiB"
-	},
-	"/vms/environment/enable": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "enable VM runtime environment"
-	},
-	"/vms/iso": {
-		"bodyKeys": [
-			"name",
-			"type"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create VM ISO [name] [type]"
-	},
-	"/vms/iso/del": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "vm_isos",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete VM ISO [name]"
-	},
-	"/vms/iso/update": {
-		"bodyKeys": [
-			"name",
-			"type"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update VM ISO [name] [type]"
-	},
-	"/vms/networks": {
-		"bodyKeys": [
-			"name",
-			"type"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create VM network [name] [type]"
-	},
-	"/vms/networks/del": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "vm_networks",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete VM network [name]"
-	},
-	"/vms/networks/update": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "vm_networks",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "update VM network [name]"
-	},
-	"/vms/operate": {
-		"bodyKeys": [
-			"name",
-			"operate"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "operate VM [name] [operate]"
-	},
-	"/vms/orphans/clean": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "clean VM orphaned data"
-	},
-	"/vms/rename": {
-		"bodyKeys": [
-			"name",
-			"newName"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "rename VM [name] to [newName]"
-	},
-	"/vms/snapshots": {
-		"bodyKeys": [
-			"name",
-			"snapshotName"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create VM [name] snapshot [snapshotName]"
-	},
-	"/vms/snapshots/del": {
-		"bodyKeys": [
-			"name",
-			"snapshotName"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete VM [name] snapshot [snapshotName]"
-	},
-	"/vms/snapshots/recover": {
-		"bodyKeys": [
-			"name",
-			"snapshotName"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "recover VM [name] snapshot [snapshotName]"
-	},
-	"/vms/storages": {
-		"bodyKeys": [
-			"name",
-			"type"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create VM storage [name] [type]"
-	},
-	"/vms/storages/del": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "vm_storages",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete VM storage [name]"
-	},
-	"/vms/storages/update": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "vm_storages",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "update VM storage [name]"
-	},
-	"/vms/sync": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "sync virtual machines"
-	},
-	"/vms/templates": {
-		"bodyKeys": [
-			"name",
-			"templateName"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create VM [name] template [templateName]"
-	},
-	"/vms/templates/del": {
-		"bodyKeys": [
-			"id"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [
-			{
-				"input_column": "id",
-				"input_value": "id",
-				"isList": false,
-				"db": "vm_templates",
-				"output_column": "name",
-				"output_value": "name"
-			}
-		],
-		"formatEN": "delete VM template [name]"
-	},
-	"/vms/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update VM [name]"
-	},
-	"/xpack/waf/block/export": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "export WAF blocked IP"
-	},
-	"/xpack/waf/block/remove": {
-		"bodyKeys": [
-			"ip"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "unblock ip [ip]"
-	},
-	"/xpack/waf/cdn/update": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update CDN config"
-	},
-	"/xpack/waf/config/global/spider": {
-		"bodyKeys": [
-			"rules"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update global spider allowlist"
-	},
-	"/xpack/waf/config/global/state": {
-		"bodyKeys": [
-			"scope",
-			"state"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update [state] global config [scope]"
-	},
-	"/xpack/waf/config/website/state": {
-		"bodyKeys": [
-			"scope",
-			"state",
-			"mode"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update [state] website config [scope]"
-	},
-	"/xpack/waf/html/revert": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "revert html res [name]"
-	},
-	"/xpack/waf/html/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update html res [name]"
-	},
-	"/xpack/waf/ip/default": {
-		"bodyKeys": [
-			"ip",
-			"type"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "add ip [ip] to default[type]group"
-	},
-	"/xpack/waf/ip/group/create": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create ip group [name]"
-	},
-	"/xpack/waf/ip/group/delete": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete ip group [name]"
-	},
-	"/xpack/waf/ip/group/export": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "export IP group [name]"
-	},
-	"/xpack/waf/ip/group/import": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "import IP group"
-	},
-	"/xpack/waf/ip/group/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update ip group [name]"
-	},
-	"/xpack/waf/location/update": {
-		"bodyKeys": [
-			"type"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update [type] location"
-	},
-	"/xpack/waf/log/clear": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "clear waf log"
-	},
-	"/xpack/waf/log/export": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "export WAF log"
-	},
-	"/xpack/waf/rule/acl/create": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create acl [name]"
-	},
-	"/xpack/waf/rule/acl/delete": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete acl [name]"
-	},
-	"/xpack/waf/rule/acl/update": {
-		"bodyKeys": [
-			"name"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update acl [name]"
-	},
-	"/xpack/waf/rule/app/update": {
-		"bodyKeys": [
-			"name",
-			"state"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update app rule [name] state [state]"
-	},
-	"/xpack/waf/rule/cc": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update [scope] CC config"
-	},
-	"/xpack/waf/rule/common/apply": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "apply rule [scope] to websites"
-	},
-	"/xpack/waf/rule/common/create": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create rule [scope]"
-	},
-	"/xpack/waf/rule/common/delete": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete rule [scope]"
-	},
-	"/xpack/waf/rule/common/export": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "export rule [scope]"
-	},
-	"/xpack/waf/rule/common/import": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "import rule [scope]"
-	},
-	"/xpack/waf/rule/common/update": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update rule [scope]"
-	},
-	"/xpack/waf/rule/geo": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update geo restrict"
-	},
-	"/xpack/waf/rule/ip/create": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create [scope] IP rule"
-	},
-	"/xpack/waf/rule/ip/delete": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete [scope] IP rule"
-	},
-	"/xpack/waf/rule/ip/update": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update [scope] IP rule"
-	},
-	"/xpack/waf/rule/log": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update waf log config"
-	},
-	"/xpack/waf/rule/simple/create": {
-		"bodyKeys": [
-			"scope"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create rule [scope]"
-	},
-	"/xpack/waf/rule/urlcc/create": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "create URL CC rule"
-	},
-	"/xpack/waf/rule/urlcc/delete": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "delete URL CC rule"
-	},
-	"/xpack/waf/rule/urlcc/update": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update URL CC rule"
-	},
-	"/xpack/waf/rule/vuln/update": {
-		"bodyKeys": [
-			"id",
-			"state"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update vuln rule [id] state [state]"
-	},
-	"/xpack/waf/url/default": {
-		"bodyKeys": [
-			"url",
-			"type"
-		],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "add URL [url] to default[type]group"
-	},
-	"/xpack/waf/website/rule/cc": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update website CC config"
-	},
-	"/xpack/waf/website/rule/geo": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "update geo restrict"
-	},
-	"/xpack/xsetting/sync": {
-		"bodyKeys": [],
-		"paramKeys": [],
-		"beforeFunctions": [],
-		"formatEN": "sync settings from master"
 	}
 }

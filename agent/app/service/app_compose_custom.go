@@ -36,7 +36,8 @@ func preserveComposeCustomizations(install model.AppInstall, next string) (strin
 	if err = ensureAppDetailCompose(install.App, &detail); err != nil {
 		return next, err
 	}
-	base, err := getUpgradeCompose(install, detail)
+	templateInstall := install
+	base, err := getUpgradeCompose(&templateInstall, detail)
 	if err != nil {
 		return next, err
 	}

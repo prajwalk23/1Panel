@@ -19,6 +19,7 @@ func (s *HostRouter) InitRouter(Router *gin.RouterGroup) {
 		hostRouter.POST("/update", baseApi.UpdateHost)
 		hostRouter.POST("/update/group", baseApi.UpdateHostGroup)
 		hostRouter.POST("/search", baseApi.SearchHost)
+		hostRouter.POST("/users", baseApi.ListHostUsers)
 		hostRouter.POST("/tree", baseApi.HostTree)
 		hostRouter.POST("/test/byinfo", baseApi.TestByInfo)
 		hostRouter.POST("/test/byid", baseApi.TestByID)
@@ -93,9 +94,11 @@ func (s *HostRouter) InitRouter(Router *gin.RouterGroup) {
 		hostRouter.POST("/terminal/sessions/closeAll", baseApi.CloseAllTerminalSessions)
 
 		hostRouter.GET("/disks", baseApi.GetCompleteDiskInfo)
+		hostRouter.GET("/disks/dependencies", baseApi.GetPartitionDependencies)
 		hostRouter.POST("/disks/partition", baseApi.PartitionDisk)
 		hostRouter.POST("/disks/mount", baseApi.MountDisk)
 		hostRouter.POST("/disks/unmount", baseApi.UnmountDisk)
+
 
 		hostRouter.GET("/components/:name", baseApi.CheckComponentExistence)
 	}

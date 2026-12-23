@@ -15,33 +15,44 @@ Licence: GPL-3.0, same as upstream. Source for every release is this repository.
 
 | Branch | Content | Written by |
 |---|---|---|
-| `main` | upstream stable tag + fork code. Default branch. | direct pushes and manual upstream merges |
+| `main` | upstream stable tag + fork code. Default branch. | direct pushes and reviewed upstream sync branches |
 
-`main` is based on upstream **stable tags only** (first base: `v2.5.1`). Unreleased upstream code
+`main` is based on upstream **stable tags only** (current base: `v2.6.1`). Unreleased upstream code
 and its database migrations never reach `main`.
 
 ## Syncing upstream (manual)
 
-When upstream publishes a new stable tag (`v2.X.Y`):
+Upstream code is never merged or cherry-picked into `main` directly: the fork has removed modules, so it is
+ported by hand. When upstream publishes a new stable tag (`v2.X.Y`; `vPREV` is the current base):
 
 ```bash
 # Upstream tags go to their own namespace so they never mix with fork tags (v2.5.1.1 ...).
 git fetch --no-tags upstream "+refs/tags/*:refs/upstream-tags/*"
-git switch main
-git merge --no-ff --no-commit refs/upstream-tags/v2.X.Y
-# Keep the fork's workflows exactly as on main.
-git rm -r -f -q --ignore-unmatch -- .github/workflows
-git checkout HEAD -- .github/workflows
+git switch -c sync/upstream-v2.X.Y main
+# Once per module, with that module's files:
+git diff --no-renames --binary --full-index refs/upstream-tags/vPREV refs/upstream-tags/v2.X.Y -- <files> | git apply --3way
 ```
 
-Fix any conflicts using `FORK_PATCHES.md`, then commit as `chore(sync): merge upstream v2.X.Y` and
-push `main`. Never force-push, reset or rebase.
+1. Only port modules that exist in this repo. Leave out removed modules and new upstream modules the fork
+   does not have (`FORK_PATCHES.md`, "Removed upstream features"). Keep `.github/workflows` as on `main`.
+2. The fork's features have priority. If one would have to be removed or replaced by upstream's, decide
+   that explicitly first.
+3. Check that every file upstream changed is either ported or deliberately left out, then update
+   `FORK_PATCHES.md`.
+4. After review, record the tag and merge the branch into `main`:
+
+   ```bash
+   git merge -s ours refs/upstream-tags/v2.X.Y   # adds no files, the next sync starts from this tag
+   git switch main && git merge --no-ff sync/upstream-v2.X.Y
+   ```
+
+Never force-push, reset or rebase.
 
 ## Versions and releases
 
 - The panel keeps reporting the **upstream** version (`v2.5.1`), so all upstream version logic is unchanged.
 - The fork build is `<upstream version>.<revision>`, for example `v2.5.1.1`, `v2.5.1.2`, then `v2.5.2.1`
-  after merging upstream `v2.5.2`. It is embedded in `1panel-core` and shown in GitHub > Fork Updates.
+  after porting upstream `v2.5.2`. It is embedded in `1panel-core` and shown in GitHub > Fork Updates.
 - A release is built by pushing a tag: `git tag v2.5.1.1 && git push origin v2.5.1.1`.
   `.github/workflows/release.yml` builds both binaries for amd64 and arm64, places them on top of the
   official package of the same upstream version, and publishes a GitHub Release with `checksums.txt`.

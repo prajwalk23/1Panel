@@ -472,10 +472,8 @@ func (u *SettingService) UpdateSSL(c *gin.Context, req dto.SSLUpdate) error {
 			return err
 		}
 	}
-	if err := settingRepo.Update("SSLType", req.SSLType); err != nil {
-		return err
-	}
 	var (
+		sslID  uint
 		secret string
 		key    string
 	)
@@ -502,9 +500,7 @@ func (u *SettingService) UpdateSSL(c *gin.Context, req dto.SSLUpdate) error {
 		}
 		secret = ssl.Pem
 		key = ssl.PrivateKey
-		if err := settingRepo.Update("SSLID", strconv.Itoa(int(req.SSLID))); err != nil {
-			return err
-		}
+		sslID = req.SSLID
 	case "self":
 		ca, err := agentRepo.GetCA(repo.WithByName("1Panel"))
 		if err != nil {
@@ -534,9 +530,7 @@ func (u *SettingService) UpdateSSL(c *gin.Context, req dto.SSLUpdate) error {
 		}
 		secret = ssl.Pem
 		key = ssl.PrivateKey
-		if err := settingRepo.Update("SSLID", strconv.Itoa(int(ssl.ID))); err != nil {
-			return err
-		}
+		sslID = ssl.ID
 	}
 
 	if err := os.WriteFile(path.Join(secretDir, "server.crt.tmp"), []byte(secret), 0600); err != nil {
@@ -546,6 +540,12 @@ func (u *SettingService) UpdateSSL(c *gin.Context, req dto.SSLUpdate) error {
 		return err
 	}
 	if err := checkCertValid(); err != nil {
+		return err
+	}
+	if err := settingRepo.Update("SSLID", strconv.FormatUint(uint64(sslID), 10)); err != nil {
+		return err
+	}
+	if err := settingRepo.Update("SSLType", req.SSLType); err != nil {
 		return err
 	}
 	if err := os.Rename(path.Join(secretDir, "server.crt.tmp"), path.Join(secretDir, "server.crt")); err != nil {

@@ -342,6 +342,7 @@ import { submitSAML2Navigation } from '@/utils/saml2';
 
 const emit = defineEmits<{
     (e: 'external-login-ready'): void;
+    (e: 'theme-ready'): void;
 }>();
 const i18n = useI18n();
 const {
@@ -920,16 +921,20 @@ onMounted(async () => {
         emit('external-login-ready');
     }
     if (!loginViewActive || isLogin.value) return;
-    if (!isLogin.value && !mfaShow.value) {
-        await Promise.all([loadLDAPStatus(), loadOIDCStatus(), loadSAML2Status()]);
-    }
-    try {
-        await getXpackSettingForTheme();
-    } catch (error) {
-        // Login still works if this fails; keep the previous theme config
-    }
+    const themeReady = getXpackSettingForTheme()
+        .catch(() => {
+            // Login still works if this fails; keep the previous theme config
+        })
+        .then(() => {
+            if (!loginViewActive) return;
+            emit('theme-ready');
+            applyLoginButtonTheme();
+        });
+    await Promise.all([
+        themeReady,
+        ...(!isLogin.value && !mfaShow.value ? [loadLDAPStatus(), loadOIDCStatus(), loadSAML2Status()] : []),
+    ]);
     if (!loginViewActive) return;
-    applyLoginButtonTheme();
     if (!ignoreCaptcha.value) {
         loginVerify();
     }

@@ -119,7 +119,16 @@ func agentDBMigrations() []*gormigrate.Migration {
 		migrations.AddModelQuickJump,
 		migrations.UpdateModelServicesQuickJumpRouter,
 		migrations.AddAgentAccountVerificationResult,
+		migrations.AddAgentAccountType,
 		migrations.AddGPUGroup,
+		migrations.AddAgentAccountStatus,
+		migrations.AddSSLSyncDir,
+		migrations.AddOllamaModelDescription,
+		migrations.AddWebsiteSortOrder,
+		migrations.AddAppInstallRestorePending,
+		migrations.AddCronjobSkippedCount,
+		migrations.AddFileShareTargetPath,
+		migrations.AddBackupCompression,
 		migrations.AddGithubTables,         // fork
 		migrations.AddGithubScripts,        // fork: keep last
 		migrations.AddRuntimeGithubFields,  // fork: keep last

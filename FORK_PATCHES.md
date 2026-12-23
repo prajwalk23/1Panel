@@ -4,7 +4,7 @@ This fork (`prajwalk23/1Panel`) adds a **GitHub** section to 1Panel. Almost all 
 new files. This page lists every **upstream file** the fork edits, so conflicts after an upstream
 sync are quick to resolve. Keep it up to date whenever an upstream file is touched.
 
-Base: upstream tag `v2.5.1` (806de63). Upstream merges come from stable tags only (see `fork/README.md`).
+Base: upstream tag `v2.6.1` (6a889e606). Upstream changes are ported by hand from stable tags only (see `fork/README.md`).
 
 ## Edited upstream files
 
@@ -69,6 +69,13 @@ Base: upstream tag `v2.5.1` (806de63). Upstream merges come from stable tags onl
 | `agent/app/service/alert_helper.go`, `agent/utils/alert/alert.go`, `agent/i18n/lang/en.yaml` | the `panelUpdate` alert takes its version from `loadPanelUpdateVersion` (fork releases) and `PanelVersionAlert` shows `{{ .version }}` | re-add the call, the param and the placeholder |
 | `core/router/common.go`, `core/app/service/setting.go`, `core/app/auth/auth.go`, `core/cmd/server/docs/x-log.json` | memo protection: `&MemoLockRouter{}`, `UpdateMemo` goes through `auth.UpdatePlainMemo` (refused while protected), `rekeyMemo(old, new)` in `HandlePasswordExpired`, 4 `/core/settings/memo-lock/*` log entries | re-add the lines |
 | `frontend/src/views/home/index.vue`, `frontend/src/lang/github/index.ts` | memo card moved to `views/home/memo/index.vue` (`<MemoCard>`, carousel autoplay follows its `busy` event), `memoLock` messages merge | keep `<MemoCard>`; port upstream memo card changes into it |
+| `agent/app/service/{app_upgrade,app_auto_upgrade}.go` | app auto-upgrade: `startAppUpgrade(probeCtx, req, load, auto)` reports the result on a channel; `UpgradeAppWithHooks` calls it with `auto=false` | keep our signature, take upstream's body |
+| `agent/app/service/{app_upgrade,app_compose_custom}.go` | settings changed on the container edit page are kept across app upgrades (`preserveComposeCustomizations` in `stageUpgradeConfiguration`) | re-add the block; pass a copy to `getUpgradeCompose`, it can modify the install |
+| `frontend/src/views/website/website/index.vue` | runtime languages are options in the group dropdown (`groupFilter`, `listRuntimeTypes`); upstream's type cascader is not used | keep our dropdown |
+| `agent/app/service/website.go`, `agent/app/repo/website.go`, `agent/router/ro_website.go`, `agent/app/api/v2/website.go` | `GET /websites/runtime/types` for that dropdown (the `runtimeType` search filter itself is upstream code) | re-add |
+| `frontend/src/views/website/website/{components/https,config/basic/https}/index.vue`, `create/index.vue` | Create new / Existing / Import SSL options (`allowCreate`) | re-add next to upstream's props |
+| `frontend/src/views/website/ssl/dns-record/index.vue` | "Manage DNS providers" button | re-add |
+| `frontend/tests/website-dns-record.test.mjs` | `dnsRecordHostHelper` is not checked (stale in upstream v2.6.1) | take upstream's file if it passes |
 
 ## Removed upstream features
 
@@ -80,7 +87,16 @@ Base: upstream tag `v2.5.1` (806de63). Upstream merges come from stable tags onl
   `views/terminal/setting/ai/`, `views/host/file-management/ai-search/`. The agent/core AI Go code is kept
   (dormant). `api/interface/ai.ts` is kept because `api/interface/app.ts` and `utils/agent.ts` use its types;
   `feishu-transition.vue` moved to `views/app-store/installed/upgrade/`.
-- On upstream sync, files deleted here and edited upstream show up as modify/delete conflicts: delete them again.
+- **AI provider images**: `frontend/src/assets/images/ai-providers/`.
+- **Non-English languages** and `docs/README.*`. `x-panel-log` annotations and `x-log.json` carry no `formatZH`:
+  strip it from ported code.
+- **Host > Network management** (new in upstream 2.6): `agent/utils/hostnetwork/`, host network API, service and
+  DTO, `frontend/src/views/host/network/`, `api/modules/host-network.ts`, its routes (`ro_host.go`,
+  `routers/modules/host.ts`), `/hosts/network` web URL, menu entry 78 and `AddNetworkMenu`,
+  `HostNetworkRouteTokenPattern`, `ErrNetwork*` messages, `networkManage` strings, API doc entries.
+- **Store-based update check** (upstream 2.6, `components/system-upgrade/`, `store/modules/global.ts`,
+  `views/home/index.vue`): not ported, the fork's update popup and red dot replace it.
+- On upstream sync, leave these out of the port.
 
 Every edit is marked with a `// fork:` comment so `git grep "fork:"` finds them all.
 
