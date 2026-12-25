@@ -125,27 +125,31 @@ export async function loadProductProFromDB() {
 }
 
 export async function loadMasterProductProFromDB({ requireStatus = false } = {}) {
-    const globalStore = GlobalStore();
-    const enterprise = globalStore.isEnterprise;
-    if (!enterprise && !requireStatus) {
+    // Theme, title and panel settings must load on every page, whatever the license check returns.
+    try {
+        const globalStore = GlobalStore();
+        const enterprise = globalStore.isEnterprise;
+        if (!enterprise && !requireStatus) {
+            globalStore.isEnterpriseLicenseLoaded = true;
+        }
+        const response = enterprise ? await getEnterpriseLicenseStatus() : await getMasterLicenseStatus();
+        const status = response?.data?.status;
+        if (requireStatus && typeof status !== 'string') {
+            throw new Error('Master license status is unavailable');
+        }
+        const bound = status === 'Bound';
         globalStore.isEnterpriseLicenseLoaded = true;
+        globalStore.isMasterProductPro = bound;
+        if (enterprise) {
+            globalStore.isEnterpriseLicensed = bound;
+            globalStore.isProductPro = bound;
+            globalStore.productProExpires = bound ? Number(response?.data?.productPro) : 0;
+        }
+    } finally {
+        switchTheme();
+        initFavicon();
+        loadDataFromDB();
     }
-    const response = enterprise ? await getEnterpriseLicenseStatus() : await getMasterLicenseStatus();
-    const status = response?.data?.status;
-    if (requireStatus && typeof status !== 'string') {
-        throw new Error('Master license status is unavailable');
-    }
-    const bound = status === 'Bound';
-    globalStore.isEnterpriseLicenseLoaded = true;
-    globalStore.isMasterProductPro = bound;
-    if (enterprise) {
-        globalStore.isEnterpriseLicensed = bound;
-        globalStore.isProductPro = bound;
-        globalStore.productProExpires = bound ? Number(response?.data?.productPro) : 0;
-    }
-    switchTheme();
-    initFavicon();
-    loadDataFromDB();
 }
 
 export async function getXpackSettingForTheme() {
